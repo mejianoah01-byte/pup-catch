@@ -8,7 +8,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="help"><b>On a PC:</b> drag the mouse to look, WASD or arrows to move, Space up, Shift down, F throws, H hat, G glasses, C collar, M music.<br>Open this on your Quest and press <b>Enter VR</b>.<br>Push off the ground with your paws to move. Right stick turns. A or X goes back to spawn. B or Y turns music on/off. <b>Version 3</b> Hold grip for a Paw Prism, let go to throw.</div>
+<div id="help"><b>On a PC:</b> drag the mouse to look, WASD or arrows to move, Space up, Shift down, <b>V switches between flying and walking</b> (Space jumps), F throws, H hat, G glasses, C collar, M music.<br>Open this on your Quest and press <b>Enter VR</b>.<br>Push off the ground with your paws to move. Right stick turns. A or X goes back to spawn. B or Y turns music on/off. <b>Version 10</b> Hold grip for a Paw Prism, let go to throw.</div>
 <script type="module">
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -202,7 +202,7 @@ function move(dt) {
       if (delta.dot(hand.normal) > 0.006 || delta.length() > 0.6) hand.anchor = null;  // lifted off
     } else {
       const hit = contact(hand.last || now, now);
-      if (hit) { hand.anchor = hit.point; hand.normal.copy(hit.normal); }
+      if (hit) { hand.anchor = hit.point; hand.normal.copy(hit.normal); pawSound(hit.point); }
     }
     if (hand.anchor) { total.add(hand.anchor).sub(now); touching++; }
   }
@@ -362,7 +362,7 @@ function drawSign() {
   g.fillStyle = '#fff8e7'; g.fillRect(0, 0, 1024, 512);
   g.fillStyle = '#222'; g.textAlign = 'center';
   g.font = 'bold 70px sans-serif'; g.fillText('Creatures caught', 512, 100);
-  g.font = '34px sans-serif'; g.fillText('v3', 970, 40);
+  g.font = '34px sans-serif'; g.fillText('v10', 960, 40);
   g.font = '60px sans-serif';
   creatures.forEach((c, i) => g.fillText(c.name + ': ' + (caught[c.name] || 0), 512, 180 + i * 66));
   g.font = '40px sans-serif'; g.fillText('Hold grip for a Paw Prism, swing and let go to throw', 512, 470);
@@ -457,6 +457,7 @@ function breakOut(c) {
   creature.timer = 1.5;
   scene.remove(c.trap);
   c.sign = capturedSign(creature.name, c.rest, 'Broke out!');
+  breakOutSound();
   c.escaped = true;
 }
 // pull the creature in, drop to the ground, shake three times, stop, "Captured!"
@@ -498,6 +499,7 @@ function updateCaptures(dt) {
     }
     if (c.time > 3.4 && !c.sign) {
       c.sign = capturedSign(c.creature.name, c.rest);
+      captureSound();
       caught[c.creature.name] = (caught[c.creature.name] || 0) + 1;
       try { localStorage.setItem('pupcatch', JSON.stringify(caught)); } catch {}
       drawSign();
@@ -520,6 +522,7 @@ function throwOrb(i) {
   const speed = new THREE.Vector3();
   if (t.length > 1) speed.subVectors(last.p, first.p).divideScalar(last.time - first.time).multiplyScalar(1.5);
   orbs.push({ mesh: held[i], speed, life: 4 });
+  throwSound(speed.length());
   held[i] = null;
 }
 let time = 0;
@@ -1130,10 +1133,16 @@ addEventListener('keydown', e => {              // press F to throw a Paw Prism
   if (e.code !== 'KeyF' || e.repeat || renderer.xr.isPresenting) return;
   const mesh = newOrb(), aim = camera.getWorldDirection(new THREE.Vector3());
   camera.getWorldPosition(mesh.position).addScaledVector(aim, 0.4);
-  orbs.push({ mesh, speed: aim.multiplyScalar(9).add(new THREE.Vector3(0, 1, 0)), life: 4 });
+  if (walking) {                               // a flat, gentle throw while walking
+    aim.setY(0).normalize();
+    mesh.position.copy(feet).addScaledVector(aim, 0.45).y += 0.8;
+  }
+  orbs.push({ mesh, speed: aim.multiplyScalar(walking ? 6 : 9).add(new THREE.Vector3(0, 1, 0)), life: 4 });
+  startMusic();
+  throwSound(aim.length());
 });
 
-// ---------- lobby music (made by code, so there are no extra files) ----------
+// ---------- music: lobby and battle (made by code, so there are no extra files) ----------
 let audio = null, volume = null, musicOn = true, nextNote = 0, beat = 0;
 const MELODY = [72,76,79,76, 81,79,76,0, 77,81,84,81, 79,0,74,0, 72,76,79,84, 81,79,76,79, 77,76,74,71, 72,0,0,0];
 const BASS = [48,45,41,43,48,45,43,48];                  // one low note for every four beats
@@ -1148,6 +1157,20 @@ function note(n, start, length, type, loud) {
   tone.connect(fade).connect(volume);
   tone.start(start);
   tone.stop(start + length);
+}
+// battle tune: faster and in a minor key
+const BATTLE = [69,0,69,72,76,0,74,72, 69,0,69,72,77,76,74,0, 67,0,67,71,74,0,72,71, 68,71,76,80,83,0,80,0];
+const BATTLE_BASS = [45,41,43,40];                       // one for every eight beats
+let playing = '';
+function drum(start) {                                   // a short low thump
+  const tone = audio.createOscillator(), fade = audio.createGain();
+  tone.frequency.setValueAtTime(150, start);
+  tone.frequency.exponentialRampToValueAtTime(45, start + 0.12);
+  fade.gain.setValueAtTime(0.35, start);
+  fade.gain.exponentialRampToValueAtTime(0.0001, start + 0.14);
+  tone.connect(fade).connect(volume);
+  tone.start(start);
+  tone.stop(start + 0.15);
 }
 function startMusic() {                        // browsers only allow sound after a click or key press
   const Sound = globalThis.AudioContext;
@@ -1169,8 +1192,24 @@ renderer.xr.addEventListener?.('sessionstart', startMusic);
 function updateMusic() {
   if (!audio) return;
   const inLobby = camera.getWorldPosition(new THREE.Vector3()).x < GYM - 13;
-  if (!musicOn || !inLobby) { nextNote = 0; beat = 0; return; }
+  const song = inLobby ? 'lobby' : 'battle';
+  if (!musicOn || song !== playing) {          // changing rooms or muting starts the song over
+    playing = musicOn ? song : '';
+    nextNote = 0; beat = 0;
+    if (!musicOn) return;
+  }
   if (nextNote < audio.currentTime) nextNote = audio.currentTime + 0.05;
+  if (song === 'battle') {
+    while (nextNote < audio.currentTime + 0.3) {
+      const step = beat % BATTLE.length, root = BATTLE_BASS[Math.floor(step / 8)];
+      if (BATTLE[step]) note(BATTLE[step], nextNote, 0.14, 'square', 0.05);
+      note(step % 2 ? root + 12 : root, nextNote, 0.13, 'sawtooth', 0.07);     // driving bass
+      if (step % 4 === 0) drum(nextNote);
+      nextNote += 0.16;
+      beat++;
+    }
+    return;
+  }
   while (nextNote < audio.currentTime + 0.3) {
     const step = beat % MELODY.length;
     if (MELODY[step]) note(MELODY[step], nextNote, 0.34, 'triangle', 0.12);
@@ -1178,6 +1217,77 @@ function updateMusic() {
     nextNote += 0.3;
     beat++;
   }
+}
+
+// ---------- paw step sounds ----------
+let hiss = null;
+function pawSound(point) {
+  if (!audio || audio.state !== 'running') return;
+  if (!hiss) {                                  // half a second of random noise to cut steps from
+    hiss = audio.createBuffer(1, audio.sampleRate / 2, audio.sampleRate);
+    const data = hiss.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  const onFloor = point.y < 0.15, inGym = point.x > GYM - 13;
+  const onSand = onFloor && !inGym && Math.hypot(point.x, point.z) < SPAWN_RADIUS;
+  // [filter pitch, how long, loudness]: grass swishes, sand crunches, wood and walls knock
+  const [tone, length, loud] = onSand ? [1300, 0.12, 0.7] : onFloor && !inGym ? [2600, 0.14, 0.45] : [420, 0.09, 1.2];
+  const source = audio.createBufferSource(), filter = audio.createBiquadFilter(), fade = audio.createGain();
+  const now = audio.currentTime;
+  source.buffer = hiss;
+  source.playbackRate.value = rand(0.85, 1.15);          // no two steps sound quite the same
+  filter.type = 'bandpass';
+  filter.frequency.value = tone;
+  fade.gain.setValueAtTime(loud, now);
+  fade.gain.exponentialRampToValueAtTime(0.001, now + length);
+  source.connect(filter).connect(fade).connect(volume);
+  source.start(now, rand(0, 0.3), length);
+}
+
+// ---------- throwing sound ----------
+function throwSound(power) {                  // a whoosh: harder throws are louder and higher
+  if (!audio || audio.state !== 'running') return;
+  const now = audio.currentTime, strength = Math.min(1, power / 8);
+  const air = audio.createBuffer(1, audio.sampleRate * 0.4, audio.sampleRate);
+  const data = air.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const source = audio.createBufferSource(), filter = audio.createBiquadFilter(), fade = audio.createGain();
+  source.buffer = air;
+  filter.type = 'bandpass';
+  filter.Q.value = 2;
+  filter.frequency.setValueAtTime(400, now);
+  filter.frequency.exponentialRampToValueAtTime(1400 + strength * 1600, now + 0.15);
+  filter.frequency.exponentialRampToValueAtTime(500, now + 0.38);
+  fade.gain.setValueAtTime(0.001, now);
+  fade.gain.exponentialRampToValueAtTime(0.5 + strength * 0.9, now + 0.1);
+  fade.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+  source.connect(filter).connect(fade).connect(volume);
+  source.start(now);
+  const chime = audio.createOscillator(), ring = audio.createGain();   // a little sparkle from the Paw Prism
+  chime.type = 'triangle';
+  chime.frequency.setValueAtTime(660, now);
+  chime.frequency.exponentialRampToValueAtTime(1320, now + 0.18);
+  ring.gain.setValueAtTime(0.12, now);
+  ring.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+  chime.connect(ring).connect(volume);
+  chime.start(now);
+  chime.stop(now + 0.23);
+}
+
+// ---------- captured jingle ----------
+function captureSound() {
+  if (!audio || audio.state !== 'running') return;
+  const now = audio.currentTime;
+  [72, 76, 79, 84].forEach((n, i) => note(n, now + i * 0.11, 0.2, 'square', 0.12));   // climbing notes
+  for (const n of [72, 76, 79, 84]) note(n, now + 0.48, 0.8, 'triangle', 0.14);        // ta-da!
+}
+
+// ---------- break out sound ----------
+function breakOutSound() {
+  if (!audio || audio.state !== 'running') return;
+  const now = audio.currentTime;
+  drum(now);                                                                   // pop!
+  [76, 72, 68, 63].forEach((n, i) => note(n, now + 0.08 + i * 0.13, i === 3 ? 0.55 : 0.14, 'sawtooth', 0.12));   // oh no, falling notes
 }
 
 // ---------- portals ----------
@@ -1190,6 +1300,7 @@ function portal(x, z, color, toX) {
 }
 const portals = [portal(2, -2.3, '#c58cff', GYM), portal(GYM, 4.5, '#7ed957', 0)];
 function checkPortals() {
+  if (walking && !renderer.xr.isPresenting) return;     // walking has its own check
   const head = camera.getWorldPosition(new THREE.Vector3());
   const gate = portals.find(p => Math.hypot(head.x - p.x, head.z - p.z) < 0.55 && head.y < 2.2);
   if (!gate) return;
@@ -1281,7 +1392,7 @@ addEventListener('pointermove', e => {
   yaw -= e.movementX * 0.004;
   pitch = THREE.MathUtils.clamp(pitch - e.movementY * 0.004, -1.5, 1.5);
 });
-renderer.xr.addEventListener?.('sessionstart', respawn);
+renderer.xr.addEventListener?.('sessionstart', () => { setWalking(false); respawn(); });
 function flyAround(dt) {
   const down = (...codes) => codes.some(c => keys.has(c)) ? 1 : 0;
   const forward = down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown');
@@ -1295,6 +1406,90 @@ function flyAround(dt) {
   camera.position.set(0, 1.4, 0);
   camera.rotation.set(pitch, yaw, 0, 'YXZ');
 }
+
+// ---------- PC walking: press V to switch between flying and walking ----------
+let walking = false, upSpeed = 0, grounded = true, stride = 0;
+const feet = new THREE.Vector3();
+const walkPaws = [-1, 1].map(side => {         // your two front paws and arms, seen from your own eyes
+  const paw = new THREE.Mesh(shapes.paw, fur);
+  paw.visible = false;
+  scene.add(paw);
+  const arm = makeArm(scene);
+  arm.visible = false;
+  return { side, paw, arm };
+});
+function setWalking(on) {
+  walking = on;
+  if (on) {
+    feet.copy(camera.getWorldPosition(new THREE.Vector3()));
+    feet.y = Math.max(0, feet.y - 1.4);
+    upSpeed = 0;
+    pitch = -0.35;                             // look a little down so you can see your paws
+  } else rig.position.copy(feet);
+  for (const p of walkPaws) p.paw.visible = p.arm.visible = on;
+}
+// swing the arms like a gorilla: one paw reaches forward in the air while the other pushes back
+function moveArms(heading, going) {
+  const ahead = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+  const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+  for (const p of walkPaws) {
+    const phase = stride + (p.side > 0 ? Math.PI : 0);
+    const reach = going ? -Math.cos(phase) * 0.2 : 0;
+    const lift = !grounded ? 0.25 : going ? Math.max(0, Math.sin(phase)) * 0.24 : 0;
+    const spot = feet.clone().addScaledVector(ahead, 0.86).addScaledVector(right, p.side * 0.32).addScaledVector(heading, reach);
+    spot.y += 0.06 + lift;
+    p.paw.position.copy(spot);
+    p.paw.rotation.set(0, yaw + Math.PI, 0);
+    const shoulder = feet.clone().addScaledVector(right, p.side * 0.24).addScaledVector(ahead, 0.02);
+    shoulder.y += 0.58;
+    bendArm(p.arm, shoulder, spot, right.clone().multiplyScalar(p.side));
+  }
+}
+const touches = (box, p, r) => Math.hypot(p.x - THREE.MathUtils.clamp(p.x, box.min.x, box.max.x), p.z - THREE.MathUtils.clamp(p.z, box.min.z, box.max.z)) < r;
+function walkAround(dt) {
+  const down = (...codes) => codes.some(c => keys.has(c)) ? 1 : 0;
+  const forward = down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown');
+  const side = down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft');
+  const move = new THREE.Vector3(-Math.sin(yaw) * forward + Math.cos(yaw) * side, 0, -Math.cos(yaw) * forward - Math.sin(yaw) * side);
+  const going = move.lengthSq() > 0;
+  if (going) {
+    move.normalize();
+    feet.addScaledVector(move, 2.8 * (0.5 + 0.8 * Math.abs(Math.sin(stride))) * dt);   // surge with each push
+  }
+  for (const box of solids) {                  // bump into walls and blocks
+    if (box.max.y <= feet.y + 0.25 || box.min.y >= feet.y + 1.2 || !touches(box, feet, 0.25)) continue;
+    const nx = THREE.MathUtils.clamp(feet.x, box.min.x, box.max.x), nz = THREE.MathUtils.clamp(feet.z, box.min.z, box.max.z);
+    const dx = feet.x - nx, dz = feet.z - nz, far = Math.hypot(dx, dz);
+    if (far > 0.0001) { feet.x = nx + dx / far * 0.25; feet.z = nz + dz / far * 0.25; }
+    else feet.addScaledVector(move, -2.8 * dt);
+  }
+  if (grounded && keys.has('Space')) upSpeed = 5;
+  const before = feet.y;
+  upSpeed -= 12 * dt;
+  feet.y += upSpeed * dt;
+  let ground = 0;
+  for (const box of solids)
+    if (box.max.y <= before + 0.25 && box.max.y > ground && touches(box, feet, 0.2)) ground = box.max.y;
+  grounded = feet.y <= ground && upSpeed <= 0;
+  if (grounded) { feet.y = ground; upSpeed = 0; }
+  // make a step sound each time a paw lands
+  const step = Math.floor(stride / Math.PI);
+  if (going) stride += dt * 7;
+  if (going && grounded && Math.floor(stride / Math.PI) !== step) pawSound(feet);
+  // walk into a portal ring
+  const gate = portals.find(p => Math.hypot(feet.x - p.x, feet.z - p.z) < 0.55 && feet.y < 1);
+  if (gate) feet.set(gate.toX, 0, 0);
+  // first person: your eyes sit low, and bob as you swing
+  rig.position.set(0, 0, 0);
+  rig.rotation.set(0, 0, 0);
+  camera.position.copy(feet);
+  camera.position.y += 0.9 + (going && grounded ? Math.abs(Math.sin(stride)) * 0.05 : 0);
+  camera.rotation.set(pitch, yaw, 0, 'YXZ');
+  moveArms(move, going);
+}
+addEventListener('keydown', e => {
+  if (e.code === 'KeyV' && !e.repeat && !renderer.xr.isPresenting) setWalking(!walking);
+});
 
 const clock = new THREE.Clock();
 const look = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -1314,10 +1509,10 @@ renderer.setAnimationLoop(() => {
     updateArms();
   } else {
     body.visible = arms[0].visible = arms[1].visible = false;
-    flyAround(dt);
+    if (walking) walkAround(dt); else flyAround(dt);
     updateOrbs(dt);
     updateCaptures(dt);
-    updateCreatures(dt, new THREE.Vector3(0, 0, 0));
+    updateCreatures(dt, walking ? feet : new THREE.Vector3(0, 0, 0));
   }
   checkPortals();
   updateBattle(dt);
