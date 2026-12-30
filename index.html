@@ -8,7 +8,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="help"><b>On a PC:</b> drag the mouse to look, WASD or arrows to move, Space up, Shift down, F throws, H hat, G glasses, C collar.<br>Open this on your Quest and press <b>Enter VR</b>.<br>Push off the ground with your paws to move. Right stick turns. A or X goes back to spawn. Hold grip for a Paw Prism, let go to throw.</div>
+<div id="help"><b>On a PC:</b> drag the mouse to look, WASD or arrows to move, Space up, Shift down, F throws, H hat, G glasses, C collar, M music.<br>Open this on your Quest and press <b>Enter VR</b>.<br>Push off the ground with your paws to move. Right stick turns. A or X goes back to spawn. B or Y turns music on/off. <b>Version 3</b> Hold grip for a Paw Prism, let go to throw.</div>
 <script type="module">
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -362,6 +362,7 @@ function drawSign() {
   g.fillStyle = '#fff8e7'; g.fillRect(0, 0, 1024, 512);
   g.fillStyle = '#222'; g.textAlign = 'center';
   g.font = 'bold 70px sans-serif'; g.fillText('Creatures caught', 512, 100);
+  g.font = '34px sans-serif'; g.fillText('v3', 970, 40);
   g.font = '60px sans-serif';
   creatures.forEach((c, i) => g.fillText(c.name + ': ' + (caught[c.name] || 0), 512, 180 + i * 66));
   g.font = '40px sans-serif'; g.fillText('Hold grip for a Paw Prism, swing and let go to throw', 512, 470);
@@ -595,7 +596,11 @@ function respawn() {
 
 // ---------- turning ----------
 let turned = false;
+let musicHeld = false;
 function turn() {
+  const pressed = [...renderer.xr.getSession().inputSources].some(s => s.gamepad?.buttons[5]?.pressed);
+  if (pressed && !musicHeld) musicOn = !musicOn;
+  musicHeld = pressed;
   for (const source of renderer.xr.getSession().inputSources) {
     if (!source.gamepad) continue;
     if (source.gamepad.buttons[4]?.pressed) respawn();      // A or X: back to spawn
@@ -1128,6 +1133,53 @@ addEventListener('keydown', e => {              // press F to throw a Paw Prism
   orbs.push({ mesh, speed: aim.multiplyScalar(9).add(new THREE.Vector3(0, 1, 0)), life: 4 });
 });
 
+// ---------- lobby music (made by code, so there are no extra files) ----------
+let audio = null, volume = null, musicOn = true, nextNote = 0, beat = 0;
+const MELODY = [72,76,79,76, 81,79,76,0, 77,81,84,81, 79,0,74,0, 72,76,79,84, 81,79,76,79, 77,76,74,71, 72,0,0,0];
+const BASS = [48,45,41,43,48,45,43,48];                  // one low note for every four beats
+const hz = n => 440 * 2 ** ((n - 69) / 12);
+function note(n, start, length, type, loud) {
+  const tone = audio.createOscillator(), fade = audio.createGain();
+  tone.type = type;
+  tone.frequency.value = hz(n);
+  fade.gain.setValueAtTime(0.0001, start);
+  fade.gain.exponentialRampToValueAtTime(loud, start + 0.02);
+  fade.gain.exponentialRampToValueAtTime(0.0001, start + length);
+  tone.connect(fade).connect(volume);
+  tone.start(start);
+  tone.stop(start + length);
+}
+function startMusic() {                        // browsers only allow sound after a click or key press
+  const Sound = globalThis.AudioContext;
+  if (!Sound) return;
+  if (!audio) {
+    audio = new Sound();
+    volume = audio.createGain();
+    volume.gain.value = 0.5;
+    volume.connect(audio.destination);
+  }
+  if (audio.state === 'suspended') audio.resume();
+}
+addEventListener('pointerdown', startMusic);
+addEventListener('keydown', e => {
+  startMusic();
+  if (e.code === 'KeyM' && !e.repeat) musicOn = !musicOn;
+});
+renderer.xr.addEventListener?.('sessionstart', startMusic);
+function updateMusic() {
+  if (!audio) return;
+  const inLobby = camera.getWorldPosition(new THREE.Vector3()).x < GYM - 13;
+  if (!musicOn || !inLobby) { nextNote = 0; beat = 0; return; }
+  if (nextNote < audio.currentTime) nextNote = audio.currentTime + 0.05;
+  while (nextNote < audio.currentTime + 0.3) {
+    const step = beat % MELODY.length;
+    if (MELODY[step]) note(MELODY[step], nextNote, 0.34, 'triangle', 0.12);
+    if (step % 4 === 0) note(BASS[step / 4], nextNote, 1.1, 'sine', 0.2);
+    nextNote += 0.3;
+    beat++;
+  }
+}
+
 // ---------- portals ----------
 function portal(x, z, color, toX) {
   const ring = shape(new THREE.TorusGeometry(0.8, 0.09, 14, 48), color, x, 0.85, z);
@@ -1270,6 +1322,7 @@ renderer.setAnimationLoop(() => {
   checkPortals();
   updateBattle(dt);
   updateWardrobe();
+  updateMusic();
   renderer.render(scene, camera);
 });
 </script>
