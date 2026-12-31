@@ -8,7 +8,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="help"><b>On a PC:</b> drag the mouse to look, WASD or arrows to move, Space up, Shift down, <b>V switches between flying and walking</b> (Space jumps), F throws, H hat, G glasses, C collar, M music.<br>Open this on your Quest and press <b>Enter VR</b>.<br>Push off the ground with your paws to move. Right stick turns. A or X goes back to spawn. B or Y turns music on/off. <b>Version 22</b> Hold grip for a Paw Prism, let go to throw.</div>
+<div id="help"><b>On a PC:</b> drag the mouse to look, WASD or arrows to move, Space up, Shift down, <b>V switches between flying and walking</b> (Space jumps), F throws, H hat, G glasses, C collar, M music, click the shop screen (or 1-3 buy, 4 and 5 change page), P switches prism.<br>Open this on your Quest and press <b>Enter VR</b>.<br>Push off the ground with your paws to move. Right stick turns. A or X goes back to spawn. B or Y turns music on/off. Trigger switches Paw Prism. <b>Version 30</b> Hold grip for a Paw Prism, let go to throw.</div>
 <style>#friends{position:fixed;left:12px;bottom:84px;background:#fffc;padding:10px 14px;border-radius:8px}#friends button,#friends input{font-size:18px;padding:6px 10px;margin:2px}#code{width:7em;text-transform:uppercase}</style>
 <div id="friends"><b>Play with a friend</b> (only people you know)<br>
 <button id="host">Host a game</button> or <input id="code" maxlength="6" placeholder="CODE" autocomplete="off"><button id="join">Join</button> <button id="leave" hidden>Leave</button> <button id="hidecode">Hide code (K)</button>
@@ -36,17 +36,31 @@ addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
-scene.add(new THREE.HemisphereLight(0xffffff, 0x667755, 2.2));
-const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a8, 1.45));
+const sun = new THREE.DirectionalLight(0xffffff, 2.1);
 sun.position.set(4, 8, 5);
 scene.add(sun);
+
+// ---------- cartoon style: flat bright colors, sharp shadows, black outlines ----------
+const bands = new THREE.DataTexture(new Uint8Array([105, 105, 105, 255, 180, 180, 180, 255, 255, 255, 255, 255, 255, 255, 255, 255]), 4, 1);
+bands.minFilter = bands.magFilter = THREE.NearestFilter;             // no soft fading: shadows come in steps
+bands.needsUpdate = true;
+function toonMat({ flatShading, shininess, specular, ...settings } = {}) {
+  const material = new THREE.MeshToonMaterial({ ...settings, gradientMap: bands });
+  if (settings.color !== undefined) {                                  // punchier colors
+    const hsl = material.color.getHSL({}, THREE.SRGBColorSpace);
+    if (hsl.s > 0.12) material.color.setHSL(hsl.h, Math.min(1, hsl.s * 1.15), hsl.l, THREE.SRGBColorSpace);
+    material.userData.paint = new THREE.Color(settings.color).getHexString();   // the color we asked for
+  }
+  return material;
+}
 
 // ---------- map ----------
 const solids = [];
 function block(x, y, z, w, h, d, color) {
   const geo = w > 15 && d > 15 ? new THREE.BoxGeometry(w, h, d)
     : new RoundedBoxGeometry(w, h, d, 4, Math.min(0.3, Math.min(w, h, d) * 0.35));
-  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color }));
+  const mesh = new THREE.Mesh(geo, toonMat({ color }));
   mesh.userData.size = [w, h, d];
   mesh.position.set(x, y, z);
   scene.add(mesh);
@@ -66,7 +80,7 @@ const MESHES = {"head": ["rPcqOkEArvcYOkEArvcqOhMAqfcqOqAArvf9OaAAqfcqOv8ArvfuOf
 const FACE = [["s", [0, 1.497, 0.342], [0.095, 0.065, 0.06], "#262120", [0, 0, 0]], ["s", [-0.018, 1.514, 0.37], [0.022, 0.013, 0.01], "#ffffff", [0, 0, 0]], ["s", [0, 1.398, 0.262], [0.065, 0.024, 0.085], "#eb6e7d", [0, 0, 0]], ["s", [-0.083, 1.575, 0.17], [0.1, 0.115, 0.07], "#fafafa", [0, 0, 0]], ["s", [-0.078, 1.57, 0.201], [0.06, 0.075, 0.03], "#502a12", [0, 0, 0]], ["s", [-0.062, 1.59, 0.216], [0.022, 0.022, 0.012], "#ffffff", [0, 0, 0]], ["s", [-0.088, 1.655, 0.165], [0.085, 0.022, 0.04], "#282221", [0, 0, 10]], ["s", [0.083, 1.575, 0.17], [0.1, 0.115, 0.07], "#fafafa", [0, 0, 0]], ["s", [0.078, 1.57, 0.201], [0.06, 0.075, 0.03], "#502a12", [0, 0, 0]], ["s", [0.062, 1.59, 0.216], [0.022, 0.022, 0.012], "#ffffff", [0, 0, 0]], ["s", [0.088, 1.655, 0.165], [0.085, 0.022, 0.04], "#282221", [0, 0, -10]]];
 const geometry = { s: new THREE.SphereGeometry(0.5, 20, 14), k: new THREE.ConeGeometry(0.5, 1, 20) };
 function part(group, kind, pos, size, color, rot = [0, 0, 0]) {
-  const mesh = new THREE.Mesh(geometry[kind], new THREE.MeshLambertMaterial({ color }));
+  const mesh = new THREE.Mesh(geometry[kind], toonMat({ color }));
   mesh.position.set(...pos);
   mesh.scale.set(...size);
   mesh.rotation.set(...rot.map(THREE.MathUtils.degToRad));
@@ -86,18 +100,18 @@ function unpack(name) {
   g.computeVertexNormals();
   return g;
 }
-const fur = new THREE.MeshLambertMaterial({ vertexColors: true });
+const fur = toonMat({ vertexColors: true });
 const shapes = Object.fromEntries(Object.keys(MESHES).map(n => [n, unpack(n)]));
 function add(group, name) { const m = new THREE.Mesh(shapes[name], fur); group.add(m); return m; }
 function collar(group) {
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.108, 0.02, 10, 32), new THREE.MeshLambertMaterial({ color: '#cd2d2d' }));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.108, 0.02, 10, 32), toonMat({ color: '#cd2d2d' }));
   ring.position.y = 1.32; ring.rotation.x = Math.PI / 2;
   group.add(ring);
   part(group, 's', [0, 1.29, 0.15], [0.05, 0.055, 0.025], '#f0be32');
 }
 
 // An arm is one smooth bendy tube from shoulder to paw
-const armMaterial = new THREE.MeshLambertMaterial({ color: '#d48c3c' });
+const armMaterial = toonMat({ color: '#d48c3c' });
 function makeArm(parent) {
   const mesh = new THREE.Mesh(new THREE.BufferGeometry(), armMaterial);
   mesh.frustumCulled = false;
@@ -242,7 +256,7 @@ function move(dt) {
     // you just let go: launch with your strongest push, not the slow end of the swing
     const best = pushes.sort((a, b) => b.lengthSq() - a.lengthSq()).slice(0, 3);
     const launch = best.reduce((sum, v) => sum.add(v), new THREE.Vector3()).divideScalar(best.length);
-    if (launch.length() > 1) velocity.copy(launch).multiplyScalar(JUMP_BOOST).clampLength(0, MAX_SPEED);   // gentle moves stay gentle
+    if (launch.length() > 1) velocity.copy(launch).multiplyScalar(JUMP_BOOST * (shop.boots ? 1.3 : 1)).clampLength(0, MAX_SPEED);   // gentle moves stay gentle
     pushes.length = 0;
   } else if (push.lengthSq() > 0) {
     const n = push.normalize();
@@ -259,7 +273,7 @@ function move(dt) {
 
 // ---------- trees ----------
 function shape(geo, color, x, y, z) {
-  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color }));
+  const mesh = new THREE.Mesh(geo, toonMat({ color }));
   mesh.position.set(x, y, z);
   scene.add(mesh);
   return mesh;
@@ -290,7 +304,7 @@ let slimeTime = 0;
 const dropShape = new THREE.SphereGeometry(0.5, 14, 10), puddleShape = new THREE.CircleGeometry(1, 28);
 function slimeify(group, color) {           // turns a creature's round body into a wet, wobbly blob
   const body = group.children[0];
-  const shiny = new THREE.MeshPhongMaterial({ color, specular: '#ffffff', shininess: 90,
+  const shiny = toonMat({ color, specular: '#ffffff', shininess: 90,
     emissive: new THREE.Color(color).multiplyScalar(0.12) });
   body.material = shiny;
   body.geometry = new THREE.SphereGeometry(0.5, 36, 28);
@@ -307,7 +321,7 @@ function slimeify(group, color) {           // turns a creature's round body int
   const glint = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75 });
   add(dropShape, glint, -0.13, 0.43, 0.11, 0.1, 0.035, 0.07);                                      // wet shine
   add(dropShape, glint, -0.19, 0.36, 0.13, 0.035, 0.035, 0.035);
-  const puddle = add(puddleShape, new THREE.MeshPhongMaterial({ color, specular: '#ffffff', shininess: 90,
+  const puddle = add(puddleShape, toonMat({ color, specular: '#ffffff', shininess: 90,
     transparent: true, opacity: 0.55, depthWrite: false }), 0, 0.015, 0, 0.34, 0.34, 1);
   puddle.rotation.x = -Math.PI / 2;
 }
@@ -361,15 +375,35 @@ function updateCreatures(dt, player) {
     c.timer -= dt;
     if (scared && c.timer <= 0) { c.heading = Math.atan2(dx, dz) + (Math.random() - 0.5); c.timer = 0.6; }
     else if (c.timer <= 0) { c.heading = Math.random() * 6.28; c.timer = 1 + Math.random() * 2; }
-    const step = c.speed * (scared ? 1.4 : 0.5) * dt;
-    const next = new THREE.Vector3(pos.x + Math.sin(c.heading) * step, 0.35, pos.z + Math.cos(c.heading) * step);
-    if (Math.hypot(next.x, next.z) < 3.2 || solids.some(box => box.distanceToPoint(next) < 0.3)) { c.heading += 1.5 + Math.random(); c.timer = 0.5; }
+    const step = c.speed * (scared ? 1.4 : 0.5) * (shop.calm ? 0.5 : 1) * dt;
+    const next = new THREE.Vector3(pos.x + Math.sin(c.heading) * step, (c.ground || 0) + 0.35, pos.z + Math.cos(c.heading) * step);
+    const offLedge = c.range && (next.z < c.range[0] || next.z > c.range[1] || Math.abs(next.x) > 14);
+    if (offLedge || Math.hypot(next.x, next.z) < 3.2 || solids.some(box => box.distanceToPoint(next) < 0.3)) { c.heading += 1.5 + Math.random(); c.timer = 0.5; }
     else { pos.x = next.x; pos.z = next.z; }
     c.group.rotation.y = c.heading;
     walkLegs(c, dt);
     c.tag.visible = true;
-    c.tag.position.set(pos.x, (c.size || 1) * (c.size ? 1.25 : 1), pos.z);
+    c.tag.position.set(pos.x, (c.size || 1) * (c.size ? 1.25 : 1) + (c.hover || 0) + (c.ground || 0), pos.z);
   }
+}
+
+// ---------- coins and special Paw Prisms ----------
+const PRISMS = {
+  normal: { name: 'Paw Prism',    bonus: 0,    body: '#ffcf33', deep: '#4a3500', tip: '#4df3ff' },
+  silver: { name: 'Silver Prism', bonus: 0.15, body: '#dfe6f0', deep: '#3a4250', tip: '#ffffff', pack: 5, price: 60 },
+  gold:   { name: 'Ruby Prism',   bonus: 0.30, body: '#ff3b5c', deep: '#5a0014', tip: '#ffe066', pack: 5, price: 150 },
+  galaxy: { name: 'Galaxy Prism', bonus: 0.50, body: '#7a3cff', deep: '#20006a', tip: '#ff6af0', pack: 3, price: 250 },
+  mega:   { name: 'Mega Prism',   bonus: 0.75, body: '#2468ff', half: '#ff2a2a', deep: '#000000', tip: '#ffffff', ink: '#ffffff', pack: 2, price: 400 },
+};
+const BONE_PRICE = 300;
+const shop = { coins: 100, silver: 0, gold: 0, galaxy: 0, mega: 0, bone: false, charm: false, boots: false, calm: false, berry: false, wizard: false, halo: false, viking: false, using: 'normal' };     // 100 coins to start you off
+try { Object.assign(shop, JSON.parse(localStorage.getItem('pupshop'))); } catch {}
+function saveShop() { try { localStorage.setItem('pupshop', JSON.stringify(shop)); } catch {} }
+function earn(amount) {
+  const got = amount * (shop.bone ? 2 : 1);
+  shop.coins += got;
+  saveShop();
+  return got;
 }
 
 // ---------- score sign (saved on your headset) ----------
@@ -387,10 +421,12 @@ function drawSign() {
   g.fillStyle = '#fff8e7'; g.fillRect(0, 0, 1024, 512);
   g.fillStyle = '#222'; g.textAlign = 'center';
   g.font = 'bold 70px sans-serif'; g.fillText('Creatures caught', 512, 100);
-  g.font = '34px sans-serif'; g.fillText('v22', 960, 40);
+  g.font = '34px sans-serif'; g.fillText('v30', 960, 40);
+  g.fillText('Coins: ' + shop.coins, 110, 40);
   g.font = '48px sans-serif';
-  g.font = '30px sans-serif';
-  creatures.forEach((c, i) => g.fillText(c.name + ': ' + (caught[c.name] || 0) + (c.tag ? '  (' + catchRate(c) + '%)' : ''), 180 + Math.floor(i / 4) * 332, 180 + (i % 4) * 66, 320));
+  g.font = '21px sans-serif';
+  creatures.forEach((c, i) => g.fillText(c.name + ': ' + (caught[c.name] || 0) + (c.tag ? '  (' + catchRate(c) + '%)' : ''),
+    128 + Math.floor(i / 9) * 256, 142 + (i % 9) * 32, 245));
   g.font = '30px sans-serif'; g.fillText('% = chance it stays in the Paw Prism', 512, 428);
   g.font = '40px sans-serif'; g.fillText('Hold grip for a Paw Prism, swing and let go to throw', 512, 470);
   texture.needsUpdate = true;
@@ -401,7 +437,7 @@ drawSign();
 const orbs = [];
 const held = [null, null];
 const trails = [[], []];
-function pawMark(group, a, b, c) {           // a paw print on one face of the Paw Prism
+function pawMark(group, a, b, c, color = '#6b3a17') {           // a paw print on one face of the Paw Prism
   const middle = a.clone().add(b).add(c).divideScalar(3);
   const out = middle.clone().normalize();
   const up = a.clone().sub(middle).normalize();
@@ -409,7 +445,7 @@ function pawMark(group, a, b, c) {           // a paw print on one face of the P
   const mark = new THREE.Group();
   mark.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, up, out));
   mark.position.copy(middle).addScaledVector(out, 0.0015);
-  const ink = new THREE.MeshBasicMaterial({ color: '#6b3a17' });
+  const ink = new THREE.MeshBasicMaterial({ color });
   for (const [x, y, r] of [[0, -0.01, 0.019], [-0.022, 0.012, 0.0085], [-0.008, 0.024, 0.0085], [0.008, 0.024, 0.0085], [0.022, 0.012, 0.0085]]) {
     const dot = new THREE.Mesh(new THREE.CircleGeometry(r, 16), ink);
     dot.position.set(x, y, 0);
@@ -419,10 +455,18 @@ function pawMark(group, a, b, c) {           // a paw print on one face of the P
 }
 const newOrb = () => {                      // the Paw Prism
   const group = new THREE.Group();
+  const type = shop[shop.using] > 0 ? shop.using : 'normal', look = PRISMS[type];
+  group.userData.type = type;
   const geo = new THREE.TetrahedronGeometry(0.11);
-  group.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: '#ffcf33', emissive: '#4a3500', flatShading: true })));
-  const dark = new THREE.MeshLambertMaterial({ color: '#2b2b3a' });
-  const glow = new THREE.MeshBasicMaterial({ color: '#4df3ff' });
+  group.add(new THREE.Mesh(geo, toonMat({ color: look.body, emissive: look.deep, flatShading: true })));
+  if (look.half) {                                 // two faces one color, two the other
+    const paint = [], shades = [new THREE.Color(look.body), new THREE.Color(look.half)];
+    for (let v = 0; v < geo.attributes.position.count; v++) paint.push(...shades[v < 6 ? 0 : 1].toArray());
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(paint, 3));
+    Object.assign(group.children[0].material, { vertexColors: true }).color.set('#ffffff');
+  }
+  const dark = toonMat({ color: '#2b2b3a' });
+  const glow = new THREE.MeshBasicMaterial({ color: look.tip });
   const p = geo.attributes.position, corners = [];
   for (let i = 0; i < p.count; i++) {
     const v = new THREE.Vector3().fromBufferAttribute(p, i);
@@ -440,11 +484,13 @@ const newOrb = () => {                      // the Paw Prism
       group.add(edge);
     }
   });
-  for (let skip = 0; skip < 4; skip++) pawMark(group, ...corners.filter((_, i) => i !== skip));
+  for (let skip = 0; skip < 4; skip++) pawMark(group, ...corners.filter((_, i) => i !== skip), look.ink);
   scene.add(group);
+  if (typeof outline === 'function' && outlinesReady) outline(group, false);
   return group;
 };
 const captures = [];
+var outlinesReady;
 const flat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 1, 1).normalize(), new THREE.Vector3(0, 1, 0));
 function groundUnder(p) {
   let top = 0;
@@ -469,9 +515,11 @@ function capturedSign(name, position, title = 'Captured!') {
   return sprite;
 }
 // Faster creatures are harder to keep in. Returns when it escapes, or 0 if it never does.
-function breakOutTime(creature) {
+function breakOutTime(creature, bonus = 0) {
+  let slip = creature.escape ?? creature.speed * 0.08;                    // chance to get out at each shake
+  if (bonus) slip = 1 - Math.cbrt(Math.min(0.95, (1 - slip) ** 3 + bonus));   // special prisms add to your catch %
   for (let shake = 0; shake < 3; shake++)
-    if (Math.random() < (creature.escape ?? creature.speed * 0.08)) return 1.6 + shake * 0.7;   // right after that shake
+    if (Math.random() < slip) return 1.6 + shake * 0.7;   // right after that shake
   return 0;
 }
 function breakOut(c) {
@@ -492,7 +540,7 @@ function updateCaptures(dt) {
   for (let i = captures.length - 1; i >= 0; i--) {
     const c = captures[i], trap = c.trap, g = c.creature.group;
     c.time += dt;
-    c.breaks ??= breakOutTime(c.creature);
+    c.breaks ??= breakOutTime(c.creature, c.bonus);
     if (c.escaped) {                            // just show the message for a moment
       if (c.time > c.breaks + 2) { scene.remove(c.sign); captures.splice(i, 1); }
       continue;
@@ -525,7 +573,9 @@ function updateCaptures(dt) {
       trap.position.y += Math.abs(tilt) * 0.03;
     }
     if (c.time > 3.4 && !c.sign) {
-      c.sign = capturedSign(c.creature.name, c.rest);
+      const base = (1 - (c.creature.escape ?? c.creature.speed * 0.08)) ** 3;
+      const coins = earn(10 + Math.round((1 - base) * 50));                 // harder creatures pay more
+      c.sign = capturedSign(c.creature.name + '  +' + coins + ' coins', c.rest);
       captureSound();
       caught[c.creature.name] = (caught[c.creature.name] || 0) + 1;
       try { localStorage.setItem('pupcatch', JSON.stringify(caught)); } catch {}
@@ -564,15 +614,23 @@ function updateOrbs(dt) {
   });
   for (let i = orbs.length - 1; i >= 0; i--) {
     const orb = orbs[i], pos = orb.mesh.position;
-    orb.speed.y -= 9.8 * dt;
+    orb.speed.y -= (pos.z < OCEAN + 60 ? 3 : 9.8) * dt;       // things sink slowly in water
     pos.addScaledVector(orb.speed, dt);
     orb.life -= dt;
     orb.mesh.rotation.x += dt * 9;
     orb.mesh.rotation.y += dt * 13;
-    const hit = creatures.find(c => c.gone <= 0 && pos.distanceTo(c.group.position.clone().setY(0.25 * (c.size || 1))) < 0.45 * (c.size || 1));
+    const hit = creatures.find(c => c.gone <= 0 && pos.distanceTo(c.group.position.clone().setY(0.25 * (c.size || 1) + (c.hover || 0) + (c.ground || 0))) < 0.45 * (c.size || 1) * (shop.charm ? 1.5 : 1));
     if (hit) {
       hit.gone = 8;
-      captures.push({ creature: hit, trap: orb.mesh, from: hit.group.position.clone(), time: 0 });
+      const type = orb.mesh.userData.type;
+      let bonus = 0;
+      if (shop[type] > 0) {                          // a special prism is only used up when it hits
+        bonus = PRISMS[type].bonus;
+        if (--shop[type] === 0 && shop.using === type) shop.using = 'normal';
+        saveShop();
+        drawShop();
+      }
+      captures.push({ creature: hit, trap: orb.mesh, from: hit.group.position.clone(), time: 0, bonus });
     }
     if (hit) orbs.splice(i, 1);
     else if (orb.life <= 0 || solids.some(box => box.containsPoint(pos))) {
@@ -584,7 +642,7 @@ function updateOrbs(dt) {
 
 // ---------- spawn: your dog yard ----------
 function decor(geo, color, x, y, z) {
-  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color }));
+  const mesh = new THREE.Mesh(geo, toonMat({ color }));
   mesh.position.set(x, y, z);
   scene.add(mesh);
   return mesh;
@@ -706,11 +764,11 @@ function board(width, height, x, y, z) {          // a flat screen you can write
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ map: t }));
   mesh.position.set(x, y, z);
   scene.add(mesh);
-  return (lines, back = '#fff8e7') => {
+  return (lines, back = '#fff8e7', size = 44) => {
     const g = c.getContext('2d');
     g.fillStyle = back; g.fillRect(0, 0, c.width, c.height);
     g.fillStyle = '#222'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = `bold ${Math.min(44, c.height / (lines.length + 0.6))}px sans-serif`;
+    g.font = `bold ${Math.min(size, c.height / (lines.length + 0.6))}px sans-serif`;
     lines.forEach((line, i) => g.fillText(line, c.width / 2, c.height * (i + 1) / (lines.length + 1), c.width - 24));
     t.needsUpdate = true;
   };
@@ -745,6 +803,28 @@ const TEAM = {
   Lunox:      { hp: 190, moves: [{ name: 'Moon Hop', hit: [36, 46, 1] }, { name: 'Gravity Crush', hit: [65, 85, 0.7] }, { name: 'Star Nap', heal: 50 }] },
   Razorok:    { hp: 220, moves: [{ name: 'Horn Smash', hit: [40, 52, 1] }, { name: 'Meteor Slam', hit: [75, 95, 0.65] }, { name: 'Rock Armor', heal: 55 }] },
   Voidra:     { hp: 260, moves: [{ name: 'Void Claw', hit: [48, 60, 1] }, { name: 'Black Hole', hit: [90, 115, 0.65] }, { name: 'Time Rewind', heal: 65 }] },
+  Cratortle:  { hp: 210, moves: [{ name: 'Shell Bump', hit: [28, 38, 1] }, { name: 'Crater Quake', hit: [52, 70, 0.7] }, { name: 'Shell Hide', heal: 55 }] },
+  Glimmoth:   { hp: 150, moves: [{ name: 'Wing Flick', hit: [34, 44, 1] }, { name: 'Moon Dust', hit: [58, 80, 0.7] }, { name: 'Glow Rest', heal: 45 }] },
+  Dustail:    { hp: 160, moves: [{ name: 'Sand Swipe', hit: [36, 46, 1] }, { name: 'Dust Storm', hit: [62, 86, 0.68] }, { name: 'Tail Nap', heal: 40 }] },
+  Scorpyre:   { hp: 180, moves: [{ name: 'Claw Pinch', hit: [36, 48, 1] }, { name: 'Fire Sting', hit: [70, 90, 0.65] }, { name: 'Molt', heal: 45 }] },
+  Jellume:    { hp: 200, moves: [{ name: 'Zap Tentacle', hit: [40, 50, 1] }, { name: 'Nova Pulse', hit: [72, 98, 0.65] }, { name: 'Float Heal', heal: 60 }] },
+  Crystag:    { hp: 210, moves: [{ name: 'Antler Jab', hit: [42, 52, 1] }, { name: 'Crystal Charge', hit: [76, 100, 0.65] }, { name: 'Gem Glow', heal: 50 }] },
+  Pinecub:    { hp: 130, moves: [{ name: 'Paw Swat', hit: [19, 26, 1] }, { name: 'Pine Charge', hit: [34, 46, 0.68] }, { name: 'Honey Snack', heal: 32 }] },
+  Ripplet:    { hp: 115, moves: [{ name: 'Tail Slap', hit: [20, 27, 1] }, { name: 'River Rush', hit: [33, 45, 0.7] }, { name: 'Back Float', heal: 30 }] },
+  Pebblehorn: { hp: 135, moves: [{ name: 'Head Butt', hit: [19, 25, 1] }, { name: 'Rock Slide', hit: [36, 48, 0.63] }, { name: 'Grass Munch', heal: 30 }] },
+  Hootleaf:   { hp: 105, moves: [{ name: 'Beak Tap', hit: [20, 28, 1] }, { name: 'Leaf Gust', hit: [36, 48, 0.65] }, { name: 'Perch Rest', heal: 28 }] },
+  Bubblin: { hp: 105, moves: [{ name: 'Puff Bump', hit: [18, 25, 1] }, { name: 'Bubble Blast', hit: [32, 44, 0.7] }, { name: 'Gulp', heal: 28 }] },
+  Shellby: { hp: 140, moves: [{ name: 'Flipper Slap', hit: [17, 23, 1] }, { name: 'Shell Spin', hit: [30, 42, 0.68] }, { name: 'Sun Float', heal: 34 }] },
+  Finnip: { hp: 100, moves: [{ name: 'Quick Nip', hit: [22, 29, 1] }, { name: 'Fin Rush', hit: [36, 48, 0.65] }, { name: 'Tiny Snack', heal: 26 }] },
+  Coralope: { hp: 155, moves: [{ name: 'Coral Poke', hit: [26, 34, 1] }, { name: 'Reef Charge', hit: [48, 64, 0.68] }, { name: 'Sea Bloom', heal: 40 }] },
+  Clampurr: { hp: 175, moves: [{ name: 'Shell Snap', hit: [24, 32, 1] }, { name: 'Pearl Beam', hit: [46, 62, 0.7] }, { name: 'Cozy Clam', heal: 48 }] },
+  Octopip: { hp: 165, moves: [{ name: 'Arm Whack', hit: [28, 36, 1] }, { name: 'Ink Cloud', hit: [50, 68, 0.68] }, { name: 'Regrow', heal: 42 }] },
+  Glowray: { hp: 205, moves: [{ name: 'Wing Sweep', hit: [38, 48, 1] }, { name: 'Glow Wave', hit: [66, 88, 0.68] }, { name: 'Gentle Glide', heal: 50 }] },
+  Voltail: { hp: 200, moves: [{ name: 'Shock Nip', hit: [42, 54, 1] }, { name: 'Mega Volt', hit: [74, 96, 0.63] }, { name: 'Recharge', heal: 48 }] },
+  Anglurk: { hp: 230, moves: [{ name: 'Lantern Flash', hit: [40, 52, 1] }, { name: 'Deep Chomp', hit: [72, 94, 0.65] }, { name: 'Lurk', heal: 56 }] },
+  Krakaboo: { hp: 270, moves: [{ name: 'Tentacle Lash', hit: [50, 64, 1] }, { name: 'Whirlpool', hit: [92, 118, 0.65] }, { name: 'Ghost Fade', heal: 66 }] },
+  Abyssail: { hp: 320, moves: [{ name: 'Tail Crash', hit: [52, 66, 1] }, { name: 'Tidal Slam', hit: [95, 122, 0.65] }, { name: 'Deep Breath', heal: 78 }] },
+  Tidewyrm: { hp: 300, moves: [{ name: 'Dragon Bite', hit: [58, 72, 1] }, { name: 'Tsunami', hit: [108, 138, 0.65] }, { name: 'Ancient Tide', heal: 75 }] },
   Vinewiggle: { hp: 150, moves: [{ name: 'Fang Strike', hit: [30, 38, 1] }, { name: 'Mega Coil', hit: [55, 70, 0.7] }, { name: 'Shed Skin', heal: 40 }] },
 };
 let fight = null, turnWait = 0, lunge = 0, strike = 0, armed = true, picked = 0, news = '', shown = '';
@@ -759,6 +839,7 @@ function showFighter(name) {
   if (!fighters[name]) scene.add(fighters[name] = wild.group.clone());
   const f = fighters[name];
   f.visible = true;
+  showInk(f);
   f.position.set(GYM - 1.1, 0, -2.5);
   f.rotation.set(0, Math.PI, 0);                     // faces the gym creature
   f.scale.setScalar(1.4);
@@ -789,7 +870,7 @@ function press(i) {
     if (!team.length) return idle();
     if (i !== 1) { picked = (picked + (i ? 1 : team.length - 1)) % team.length; return idle(''); }
     const name = team[picked % team.length];
-    fight = { name, you: TEAM[name].hp, boss: BOSSES[current()].hp, heals: 2 };
+    fight = { name, you: TEAM[name].hp, boss: BOSSES[current()].hp, heals: shop.berry ? 3 : 2 };
     showFighter(name);
     labels(TEAM[name].moves.map((m, n) => (n + 1) + ': ' + m.name));
     return status('Go, ' + name + '!');
@@ -818,7 +899,8 @@ function press(i) {
     knockOut(bosses[current()], 2.4, () => {
       badges++;
       try { localStorage.setItem('pupbadges', badges); } catch {}
-      idle('You beat ' + name + '!');
+      idle('You beat ' + name + '! +' + earn(40) + ' coins');
+      drawSign(); drawShop();
     });
     return;
   }
@@ -927,7 +1009,7 @@ const view = new THREE.Group();
 view.visible = false;
 scene.add(view);
 const scatter = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };   // the same "random" every time
-const meadow = new THREE.Mesh(new THREE.RingGeometry(17, 75, 64), new THREE.MeshLambertMaterial({ color: '#67ad52' }));
+const meadow = new THREE.Mesh(new THREE.RingGeometry(17, 75, 64), toonMat({ color: '#67ad52' }));
 meadow.rotation.x = -Math.PI / 2;
 meadow.position.set(FARM, -0.03, 0);
 view.add(meadow);
@@ -939,7 +1021,7 @@ const hillShape = new THREE.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI
 for (const [count, radius, color] of [[14, 24, '#5a9e47'], [18, 33, '#48853c']])
   for (let i = 0; i < count; i++) {
     const a = (i + scatter(i + radius) * 0.6) / count * Math.PI * 2;
-    const hill = new THREE.Mesh(hillShape, new THREE.MeshLambertMaterial({ color }));
+    const hill = new THREE.Mesh(hillShape, toonMat({ color }));
     hill.position.set(FARM + Math.sin(a) * radius, -0.05, Math.cos(a) * radius);
     hill.scale.set(6 + scatter(i) * 3, 2 + scatter(i + 40) * 2.5 + (radius - 24) * 0.25, 6 + scatter(i + 9) * 3);
     view.add(hill);
@@ -956,7 +1038,7 @@ function mountain(seed) {                      // a lumpy peak with snow on top
   }
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geo.computeVertexNormals();
-  return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+  return new THREE.Mesh(geo, toonMat({ vertexColors: true, flatShading: true }));
 }
 for (let i = 0; i < 24; i++) {
   const a = (i + scatter(i + 3) * 0.5) / 24 * Math.PI * 2, radius = 46 + (i % 2) * 7;
@@ -983,7 +1065,7 @@ function stayOnFarm() {
 }
 
 // ---------- Vinewiggle the snake ----------
-const snakeSkin = new THREE.MeshLambertMaterial({ color: '#3fb83a' });
+const snakeSkin = toonMat({ color: '#3fb83a' });
 const snakeBody = new THREE.Mesh(new THREE.BufferGeometry(), snakeSkin);
 let wiggle = 0;
 function shapeSnake() {                        // one smooth tube, thin at the tail
@@ -1007,7 +1089,15 @@ function shapeSnake() {                        // one smooth tube, thin at the t
   }
   snakeBody.geometry.dispose();
   snakeBody.geometry = geo;
+  syncInk(snakeBody);
 }
+function syncInk(mesh) {                          // the outline has to follow when a shape is rebuilt
+  for (const hull of mesh.children) if (hull.userData.hull) {
+    mesh.geometry.setAttribute('outlineNormal', mesh.geometry.attributes.normal);
+    hull.geometry = mesh.geometry;
+  }
+}
+function showInk(root) { root.traverse(m => { if (m.userData.hull) m.visible = true; }); }   // for copies
 const snake = creature('Vinewiggle', '#3fb83a', FARM - 6, -2, 1.5, g => {
   g.clear();                                   // no round body for this one
   g.add(snakeBody);
@@ -1042,13 +1132,13 @@ const bodyScales = scales.clone(), headScales = scales.clone();
 bodyScales.repeat.set(7, 2);
 headScales.repeat.set(3, 2);
 snakeSkin.map = bodyScales;
-snake.group.children[1].material = new THREE.MeshPhongMaterial({ color: '#3fb83a', map: headScales, shininess: 40 });
+snake.group.children[1].material = toonMat({ color: '#3fb83a', map: headScales, shininess: 40 });
 shapeSnake();
 creatures.push(snake);
 function slither(dt) {
   wiggle += dt * 7;
   shapeSnake();
-  if (fighters.Vinewiggle) fighters.Vinewiggle.children[0].geometry = snakeBody.geometry;
+  if (fighters.Vinewiggle) { fighters.Vinewiggle.children[0].geometry = snakeBody.geometry; syncInk(fighters.Vinewiggle.children[0]); }
 }
 
 // ---------- smooth, textured skin for the animals ----------
@@ -1063,6 +1153,7 @@ function coat(paint) {
   const shade = (low, high) => { const v = low + r() * (high - low) | 0; return `rgb(${v},${v},${v})`; };
   const wrap = (x, y, draw) => { for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) draw(x + dx, y + dy); };   // no seams
   paint(g, r, shade, wrap);
+  g.fillStyle = 'rgba(214, 214, 214, 0.7)'; g.fillRect(0, 0, 256, 256);       // fade the pattern for a cleaner cartoon look
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -1126,10 +1217,14 @@ const COATS = {
       }
   }),
 };
-const COAT_OF = { Clovermoo: 'fur', Woolzap: 'wool', Emberoink: 'hide', Frostcluck: 'feathers', Lunox: 'fur', Razorok: 'rock', Voidra: 'scales' };
+const COAT_OF = { Clovermoo: 'fur', Woolzap: 'wool', Emberoink: 'hide', Frostcluck: 'feathers', Lunox: 'fur', Razorok: 'rock', Voidra: 'scales',
+  Cratortle: 'rock', Glimmoth: 'fur', Dustail: 'fur', Scorpyre: 'hide', Jellume: 'hide', Crystag: 'scales',
+  Pinecub: 'fur', Ripplet: 'fur', Pebblehorn: 'wool', Hootleaf: 'feathers',
+  Bubblin: 'scales', Shellby: 'rock', Finnip: 'scales', Coralope: 'hide', Clampurr: 'rock', Octopip: 'hide', Glowray: 'hide',
+  Voltail: 'scales', Anglurk: 'hide', Krakaboo: 'hide', Abyssail: 'hide', Tidewyrm: 'scales' };
 // wraps a texture around any shape, from three sides, so there are no stretched spots or seams
 function coated(texture, settings) {
-  const material = new THREE.MeshLambertMaterial(settings);
+  const material = toonMat(settings);
   material.onBeforeCompile = shader => {
     shader.uniforms.coatMap = { value: texture };
     shader.vertexShader = 'varying vec3 coatAt;\nvarying vec3 coatFacing;\n' + shader.vertexShader.replace('#include <begin_vertex>',
@@ -1227,7 +1322,7 @@ function skin(model, name) {
   const shared = new Map();                                 // texture the ears, legs, horns and so on too
   model.traverse(m => {
     if (!m.isMesh || (m.geometry !== geometry.s && m.geometry !== geometry.k) || glows(m)) return;
-    const hex = m.material.color.getHexString();
+    const hex = m.material.userData.paint || m.material.color.getHexString();
     if (hex === '222222' || (hex === 'ffffff' && m.scale.z < 0.06)) return;      // leave the eyes shiny and clean
     if (!shared.has(hex)) shared.set(hex, coated(texture, { color: m.material.color }));
     m.material = shared.get(hex);
@@ -1332,7 +1427,9 @@ for (const c of creatures) {                 // a little tag floating over each 
 drawSign();
 function walkLegs(c, dt) {
   c.stride = (c.stride || 0) + dt * c.speed * 9;
-  c.group.traverse(m => { if (m.name === 'leg') m.rotation.x = Math.sin(c.stride) * 0.45 * m.userData.side; });
+  if (c.floats) c.floats.position.y = (c.hover || 0.1) + Math.sin(c.stride * 0.35) * 0.09;
+  if (c.flies) c.group.traverse(m => { if (m.name === 'wing') m.rotation.z = m.userData.side * (0.15 + Math.sin(c.stride * 0.8) * 0.7); });
+  c.group.traverse(m => { if (m.name === 'leg' && !c.flies) m.rotation.x = Math.sin(c.stride) * 0.45 * m.userData.side; });
 }
 
 // ---------- wardrobe: cosmetics ----------
@@ -1341,7 +1438,7 @@ const collars = [statue, body].map(g => g.children.find(m => m.geometry.type ===
 function item(...pieces) {                      // group several shapes into one cosmetic
   const group = new THREE.Group();
   for (const [geo, color, x, y, z, rx = 0] of pieces) {
-    const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
+    const mesh = new THREE.Mesh(geo, toonMat({ color, side: THREE.DoubleSide }));
     mesh.position.set(x, y, z);
     mesh.rotation.x = rx;
     group.add(mesh);
@@ -1360,6 +1457,13 @@ const hats = [
   ['Crown', item([tube(0.125, 0.11, 0.09, true), '#ffcb3d', 0, 1.755, 0],
     ...[0, 1, 2, 3, 4, 5].map(i => [cone(0.035, 0.09), '#ffcb3d', Math.sin(i * 1.047) * 0.115, 1.84, Math.cos(i * 1.047) * 0.115]))],
 ];
+hats.push(
+  ['Wizard hat', item([cone(0.13, 0.36), '#4b3bb8', 0, 1.91, 0], [tube(0.2, 0.2, 0.02), '#35298a', 0, 1.74, 0],
+    [ball(0.022), '#ffe066', 0, 1.86, 0.095], [ball(0.018), '#ffe066', 0.06, 1.8, 0.1])],
+  ['Halo', item([new THREE.TorusGeometry(0.13, 0.022, 10, 32), '#ffd21a', 0, 1.93, 0, Math.PI / 2])],
+  ['Viking helmet', item([new THREE.SphereGeometry(0.15, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), '#9aa3ad', 0, 1.71, 0],
+    [tube(0.155, 0.155, 0.035), '#8b5a2b', 0, 1.72, 0], [cone(0.045, 0.17), '#f5ecd2', -0.16, 1.85, 0], [cone(0.045, 0.17), '#f5ecd2', 0.16, 1.85, 0])]);
+const HAT_SHOP = { 'Wizard hat': 'wizard', Halo: 'halo', 'Viking helmet': 'viking' };    // these come from the shop
 const ring = () => new THREE.TorusGeometry(0.068, 0.012, 10, 32);
 const lens = () => new THREE.CircleGeometry(0.064, 32);
 const shades = color => item(
@@ -1381,7 +1485,8 @@ function dress() {
   tags.forEach((write, i) => write([racks[i][outfit[i]][0]]));
 }
 function change(i) {
-  outfit[i] = (outfit[i] + 1) % racks[i].length;
+  do outfit[i] = (outfit[i] + 1) % racks[i].length;
+  while (i === 0 && HAT_SHOP[hats[outfit[0]][0]] && !shop[HAT_SHOP[hats[outfit[0]][0]]]);    // skip hats you don't own
   try { localStorage.setItem('pupoutfit', JSON.stringify(outfit)); } catch {}
   dress();
 }
@@ -1417,6 +1522,204 @@ addEventListener('keydown', e => {                // PC: H = hat, G = glasses, C
   if (i >= 0 && !e.repeat) change(i);
 });
 
+// ---------- the shop: a touch screen with pictures and pages ----------
+for (const z of [0.65, 2.95]) shape(new THREE.CylinderGeometry(0.05, 0.05, 2.1, 10), '#8b5a2b', -2.62, 1.05, z);
+for (let i = 0; i < 8; i++)                                              // striped awning
+  shape(new THREE.BoxGeometry(0.7, 0.05, 0.3), i % 2 ? '#ffffff' : '#e8484f', -2.45, 2.13, 0.75 + i * 0.3).rotation.z = -0.2;
+shape(new THREE.BoxGeometry(0.06, 1.34, 2.24), '#3b2a1a', -2.55, 0.85, 1.8);   // frame around the screen
+
+const PAGES = [['PRISMS', ['silver', 'gold', 'galaxy']], ['SPECIAL', ['mega', 'bone', 'charm']],
+  ['POWER-UPS', ['boots', 'calm', 'berry']], ['HATS', ['wizard', 'halo', 'viking']]];
+const ITEMS = {
+  silver: { name: 'Silver Prism',   text: ['+15% chance to', 'catch a creature'] },
+  gold:   { name: 'Ruby Prism',     text: ['+30% chance to', 'catch a creature'] },
+  galaxy: { name: 'Galaxy Prism',   text: ['+50% chance to', 'catch a creature'] },
+  mega:   { name: 'Mega Prism',     text: ['+75% chance!', 'The strongest one'] },
+  bone:   { name: 'Lucky Bone',     text: ['Double coins', 'forever'],          price: BONE_PRICE },
+  charm:  { name: 'Big Paw Charm',  text: ['Throws hit from', 'farther away'],  price: 150 },
+  boots:  { name: 'Bouncy Paws',    text: ['Jump higher', 'forever'],           price: 200 },
+  calm:   { name: 'Calm Bell',      text: ['Creatures walk', 'half as fast'],   price: 250 },
+  berry:  { name: 'Battle Berry',   text: ['One extra heal', 'in gym battles'], price: 180 },
+  wizard: { name: 'Wizard Hat',     text: ['A starry hat', 'for your pup'],     price: 100, hat: 'Wizard hat' },
+  halo:   { name: 'Halo',           text: ['A glowing ring', 'for good pups'],  price: 150, hat: 'Halo' },
+  viking: { name: 'Viking Helmet',  text: ['Horns for a', 'brave pup'],         price: 120, hat: 'Viking helmet' },
+};
+
+const shopCanvas = document.createElement('canvas');
+shopCanvas.width = 1050; shopCanvas.height = 600;
+const shopTexture = new THREE.CanvasTexture(shopCanvas);
+shopTexture.colorSpace = THREE.SRGBColorSpace;
+const shopMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.2), new THREE.MeshBasicMaterial({ map: shopTexture }));
+shopMesh.position.set(-2.5, 0.85, 1.8);
+shopMesh.rotation.y = Math.PI / 2;
+scene.add(shopMesh);
+let page = 0, shopNote = '', shopWait = 0;
+
+function itemPicture(g, id, x, y) {                        // little drawings, about 200 wide
+  const shapeOf = (color, ...pts) => {
+    g.fillStyle = color; g.beginPath();
+    pts.forEach(([a, b], i) => i ? g.lineTo(x + a, y + b) : g.moveTo(x + a, y + b));
+    g.closePath(); g.fill();
+  };
+  const dot = (color, a, b, r) => { g.fillStyle = color; g.beginPath(); g.arc(x + a, y + b, r, 0, Math.PI * 2); g.fill(); };
+  const oval = (color, a, b, rx, ry, width) => {
+    g.strokeStyle = color; g.lineWidth = width; g.beginPath(); g.ellipse(x + a, y + b, rx, ry, 0, 0, Math.PI * 2); g.stroke();
+  };
+  const paw = (color, a, b, s) => {
+    dot(color, a, b + 6 * s, 15 * s);
+    for (const [dx, dy] of [[-18, -10], [-7, -20], [7, -20], [18, -10]]) dot(color, a + dx * s, b + dy * s, 7 * s);
+  };
+  if (PRISMS[id]) {
+    const look = PRISMS[id];
+    shapeOf(look.body, [0, -72], [78, 58], [-78, 58]);
+    if (look.half) shapeOf(look.half, [0, -72], [78, 58], [0, 58]);
+    g.strokeStyle = '#2b2b3a'; g.lineWidth = 11; g.beginPath();
+    g.moveTo(x, y - 72); g.lineTo(x + 78, y + 58); g.lineTo(x - 78, y + 58); g.closePath(); g.stroke();
+    for (const [a, b] of [[0, -72], [78, 58], [-78, 58]]) { dot('#2b2b3a', a, b, 16); dot(look.tip, a, b, 10); }
+    paw(look.ink || '#6b3a17', 0, 18, 1.1);
+  } else if (id === 'bone') {
+    shapeOf('#f5ecd2', [-55, -18], [55, -18], [55, 18], [-55, 18]);
+    for (const a of [-60, 60]) for (const b of [-22, 22]) dot('#f5ecd2', a, b, 27);
+    dot('#ffcb3d', 62, -52, 24); dot('#ffe98a', 62, -52, 14);
+  } else if (id === 'charm') {
+    for (const [r, color] of [[70, '#e8484f'], [50, '#ffffff'], [32, '#e8484f']]) dot(color, 0, 0, r);
+    paw('#ffffff', 0, 0, 0.9);
+  } else if (id === 'boots') {
+    paw('#8b5a2b', 0, -30, 1.7);
+    g.strokeStyle = '#3a7bd5'; g.lineWidth = 9; g.beginPath(); g.moveTo(x - 40, y + 22);
+    [[40, 34], [-40, 48], [40, 62], [-40, 74]].forEach(([a, b]) => g.lineTo(x + a, y + b));
+    g.stroke();
+  } else if (id === 'calm') {
+    shapeOf('#ffcb3d', [-22, -55], [22, -55], [42, 30], [68, 48], [-68, 48], [-42, 30]);
+    dot('#ffcb3d', 0, -52, 24); dot('#a9771a', 0, 60, 15); dot('#fff2b0', -16, -28, 9);
+  } else if (id === 'berry') {
+    for (const [a, b] of [[-32, 18], [32, 18], [0, -20], [0, 44]]) { dot('#8a2be2', a, b, 34); dot('#d9a7ff', a - 10, b - 10, 8); }
+    shapeOf('#3f9a46', [0, -48], [26, -78], [60, -62], [30, -46]);
+  } else if (id === 'wizard') {
+    shapeOf('#4b3bb8', [8, -75], [52, 45], [-52, 45]);
+    shapeOf('#35298a', [-82, 45], [82, 45], [70, 64], [-70, 64]);
+    for (const [a, b] of [[0, -28], [-18, 14], [22, 24]]) dot('#ffe066', a, b, 9);
+  } else if (id === 'halo') {
+    dot('#8b5a2b', 0, 22, 46); shapeOf('#8b5a2b', [-44, 6], [-34, -34], [-12, -18]); shapeOf('#8b5a2b', [44, 6], [34, -34], [12, -18]);
+    dot('#222222', -15, 16, 7); dot('#222222', 15, 16, 7); dot('#222222', 0, 42, 10);
+    oval('#ffc21a', 0, -56, 52, 14, 12);
+  } else if (id === 'viking') {
+    shapeOf('#f5ecd2', [-48, 8], [-92, -30], [-80, -74], [-64, -34], [-38, -20]);
+    shapeOf('#f5ecd2', [48, 8], [92, -30], [80, -74], [64, -34], [38, -20]);
+    g.fillStyle = '#9aa3ad'; g.beginPath(); g.arc(x, y + 34, 62, Math.PI, 0); g.fill();
+    shapeOf('#8b5a2b', [-68, 32], [68, 32], [68, 56], [-68, 56]);
+    for (const a of [-44, 0, 44]) dot('#ffcb3d', a, 44, 8);
+  }
+}
+
+const owned = id => !PRISMS[id] && !!shop[id];
+function drawShop() {
+  const g = shopCanvas.getContext('2d');
+  const box = (color, x, y, w, h) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+  const write = (text, x, y, size, color = '#222222', max = 320) => {
+    g.fillStyle = color; g.font = 'bold ' + size + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(text, x, y, max);
+  };
+  box('#1f2a44', 0, 0, 1050, 600);
+  write('PUP SHOP: ' + PAGES[page][0], 300, 46, 46, '#ffffff', 560);
+  write('Coins: ' + shop.coins + (shop.bone ? '  (x2)' : ''), 840, 46, 40, '#ffd84d', 380);
+  PAGES[page][1].forEach((id, i) => {
+    const x = 15 + i * 345, item = ITEMS[id], p = PRISMS[id], price = p ? p.price : item.price;
+    box('#fff8e7', x, 92, 330, 392);
+    box('#dcefff', x + 12, 104, 306, 170);
+    itemPicture(g, id, x + 165, 190);
+    write(item.name, x + 165, 302, 38);
+    item.text.forEach((line, n) => write(line, x + 165, 342 + n * 32, 28, '#4a5568'));
+    write(p ? p.pack + ' prisms, you have ' + shop[id] : owned(id) ? 'Yours!' : 'Keep it forever', x + 165, 408, 24, '#8a6d3b');
+    const have = owned(id);
+    box(have ? '#9aa3ad' : shop.coins >= price ? '#2fa84f' : '#c2553f', x + 20, 428, 290, 46);
+    write(have ? 'OWNED' : 'BUY  ' + price + ' coins', x + 165, 452, 32, '#ffffff', 280);
+  });
+  box('#4a5a85', 15, 496, 220, 90);  write('< BACK', 125, 541, 36, '#ffffff', 200);
+  box('#4a5a85', 815, 496, 220, 90); write('NEXT >', 925, 541, 36, '#ffffff', 200);
+  box('#d8ffe0', 250, 496, 550, 90);
+  const using = PRISMS[shop.using];
+  write(shopNote || 'Using: ' + using.name + (shop.using === 'normal' ? '' : ' x' + shop[shop.using]), 525, 525, 32, '#1d3b24', 530);
+  write('tap here to switch prism   (page ' + (page + 1) + ' of ' + PAGES.length + ')', 525, 564, 24, '#3f6b4b', 530);
+  shopTexture.needsUpdate = true;
+}
+function switchPrism() {
+  const have = Object.keys(PRISMS).filter(id => id === 'normal' || shop[id] > 0);
+  shop.using = have[(have.indexOf(shop.using) + 1) % have.length];
+  shopNote = '';
+  held.forEach((mesh, i) => { if (mesh) { scene.remove(mesh); held[i] = newOrb(); } });   // swap the one in your paw
+  saveShop();
+  drawShop();
+}
+function turnPage(by) {
+  page = (page + by + PAGES.length) % PAGES.length;
+  shopNote = '';
+  drawShop();
+}
+function buy(id) {
+  if (!id) return;
+  const p = PRISMS[id], price = p ? p.price : ITEMS[id].price;
+  if (owned(id)) shopNote = 'You already have that!';
+  else if (shop.coins < price) shopNote = 'You need ' + (price - shop.coins) + ' more coins';
+  else {
+    shop.coins -= price;
+    if (p) { shop[id] += p.pack; shop.using = id; }
+    else shop[id] = true;
+    if (ITEMS[id].hat) {                                   // put your new hat on right away
+      outfit[0] = hats.findIndex(([name]) => name === ITEMS[id].hat);
+      try { localStorage.setItem('pupoutfit', JSON.stringify(outfit)); } catch {}
+      dress();
+    }
+    shopNote = 'You bought ' + (p ? p.pack + ' ' + p.name + 's!' : ITEMS[id].name + '!');
+    captureSound();
+  }
+  saveShop();
+  drawShop();
+  drawSign();
+}
+function tapShop(u, v) {                                   // u, v: 0 to 1 across the screen, from the top left
+  const x = u * 1050, y = v * 600;
+  if (y >= 496) return x < 242 ? turnPage(-1) : x > 808 ? turnPage(1) : switchPrism();
+  if (y >= 92) buy(PAGES[page][1][Math.min(2, Math.floor(x / 350))]);
+}
+drawShop();
+for (let i = 0; i < 2; i++) renderer.xr.getController(i).addEventListener('selectstart', switchPrism);   // trigger = switch prism
+let shopReady = true, shopSeen = '';
+function updateShop(dt) {
+  const now = JSON.stringify(shop);
+  if (now !== shopSeen) { shopSeen = now; drawShop(); }
+  shopWait = Math.max(0, shopWait - dt);
+  if (!renderer.xr.isPresenting) return;
+  rig.updateMatrixWorld(true);
+  shopMesh.updateMatrixWorld();
+  let touch = null;
+  for (const hand of hands) {
+    if (!hand.grip.visible) continue;
+    const p = shopMesh.worldToLocal(hand.grip.position.clone().applyMatrix4(rig.matrixWorld));
+    if (p.z > -0.2 && p.z < 0.12 && Math.abs(p.x) < 1.05 && Math.abs(p.y) < 0.6) touch = [p.x / 2.1 + 0.5, 0.5 - p.y / 1.2];
+  }
+  if (touch && shopReady && !shopWait) { tapShop(...touch); shopWait = 0.5; }   // short pause so you don't buy twice
+  shopReady = !touch;                                      // pull your paw back before the next tap
+}
+addEventListener('keydown', e => {                // PC at spawn: 1-3 buy, 4 back, 5 next, P switches prism
+  if (e.repeat) return;
+  if (e.code === 'KeyP') return switchPrism();
+  const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].indexOf(e.code);
+  const head = camera.getWorldPosition(new THREE.Vector3());
+  if (i < 0 || Math.abs(head.x) > 13 || Math.abs(head.z) > 13) return;
+  if (i < 3) buy(PAGES[page][1][i]); else turnPage(i === 3 ? -1 : 1);
+});
+let pressedAt = null;                             // PC: you can also click the screen (a drag just looks around)
+addEventListener('pointerdown', e => { pressedAt = [e.clientX, e.clientY]; });
+addEventListener('pointerup', e => {
+  if (!pressedAt || renderer.xr.isPresenting || e.target.tagName !== 'CANVAS') return;
+  if (Math.hypot(e.clientX - pressedAt[0], e.clientY - pressedAt[1]) > 6) return;
+  const ray = new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera);
+  const hit = ray.intersectObject(shopMesh)[0];
+  if (hit) tapShop(hit.uv.x, 1 - hit.uv.y);
+});
+
 // ---------- sign over the gym portal ----------
 const gymCanvas = document.createElement('canvas');
 gymCanvas.width = 512; gymCanvas.height = 192;
@@ -1440,8 +1743,8 @@ function words(text, color) {
   c.width = 512; c.height = 160;
   const g = c.getContext('2d');
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 120px sans-serif';
-  g.lineWidth = 16; g.strokeStyle = '#1b1b2a'; g.strokeText(text, 256, 82);
-  g.fillStyle = color; g.fillText(text, 256, 82);
+  g.lineWidth = 16; g.strokeStyle = '#1b1b2a'; g.strokeText(text, 256, 82, 490);
+  g.fillStyle = color; g.fillText(text, 256, 82, 490);
   const texture = new THREE.CanvasTexture(c);
   texture.colorSpace = THREE.SRGBColorSpace;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture }));
@@ -1480,6 +1783,30 @@ function finishKnockOut() { if (ko) { const done = ko.done; ko = null; done(); }
 
 // ---------- battle effects ----------
 const FX = {                        // shape, color, how many, size
+  'Puff Bump': ['ball', '#ffd23d', 20, 0.09],
+  'Bubble Blast': ['ring', '#e8fdff', 26, 0.16],
+  'Flipper Slap': ['leaf', '#8fd46a', 18, 0.11],
+  'Shell Spin': ['rock', '#3f8f4a', 34, 0.12],
+  'Quick Nip': ['fang', '#ffffff', 14, 0.1],
+  'Fin Rush': ['spark', '#ff7a2a', 34, 0.1],
+  'Coral Poke': ['fang', '#ff6f91', 18, 0.12],
+  'Reef Charge': ['rock', '#ffb03a', 36, 0.13],
+  'Shell Snap': ['fang', '#cdb6ff', 18, 0.12],
+  'Pearl Beam': ['ball', '#ffffff', 44, 0.08],
+  'Arm Whack': ['ball', '#ff5a4a', 22, 0.11],
+  'Ink Cloud': ['ball', '#1d1230', 55, 0.15],
+  'Wing Sweep': ['leaf', '#4d8fe8', 22, 0.13],
+  'Glow Wave': ['ring', '#6ff6ff', 32, 0.24],
+  'Shock Nip': ['spark', '#ffe93d', 24, 0.1],
+  'Mega Volt': ['spark', '#fff6a0', 46, 0.15],
+  'Lantern Flash': ['plus', '#aaff6a', 26, 0.1],
+  'Deep Chomp': ['fang', '#b79cf0', 36, 0.16],
+  'Tentacle Lash': ['ball', '#e0558c', 28, 0.12],
+  'Whirlpool': ['ring', '#ff9ad0', 34, 0.26],
+  'Tail Crash': ['rock', '#4de3ff', 30, 0.14],
+  'Tidal Slam': ['ring', '#4da6ff', 40, 0.28],
+  'Dragon Bite': ['fang', '#ffcb3d', 28, 0.15],
+  'Tsunami': ['ball', '#2ad4c4', 60, 0.16],
   'Leaf Slap':   ['leaf', '#6fdc4a', 18, 0.11], 'Seed Burst': ['ball', '#c79a3b', 30, 0.07],
   'Spark Bite':  ['spark', '#ffe93d', 20, 0.09], 'Fire Dash':  ['flame', '#ff6a1f', 34, 0.11],
   'Splash':      ['ball', '#4db4ff', 22, 0.07], 'Big Wave':   ['ball', '#2f8fff', 45, 0.12],
@@ -1491,6 +1818,16 @@ const FX = {                        // shape, color, how many, size
   'Moon Hop':    ['ball', '#c9cff5', 26, 0.11], 'Gravity Crush': ['ring', '#6ff6ff', 30, 0.25],
   'Horn Smash':  ['fang', '#f2e3c0', 22, 0.13], 'Meteor Slam':   ['rock', '#ff6a1f', 40, 0.16],
   'Void Claw':   ['fang', '#ff5ad8', 26, 0.14], 'Black Hole':    ['ball', '#2a0b52', 55, 0.15],
+  'Shell Bump':   ['rock', '#8fd6b0', 20, 0.11], 'Crater Quake':   ['rock', '#b9bcc9', 36, 0.15],
+  'Wing Flick':   ['leaf', '#b79cf0', 20, 0.11], 'Moon Dust':      ['plus', '#ffe86b', 36, 0.09],
+  'Sand Swipe':   ['fang', '#f2c77a', 18, 0.11], 'Dust Storm':     ['ball', '#d9a05a', 42, 0.1],
+  'Claw Pinch':   ['fang', '#d8485a', 18, 0.12], 'Fire Sting':     ['flame', '#ff7a1f', 38, 0.13],
+  'Zap Tentacle': ['spark', '#7ff6ff', 24, 0.1], 'Nova Pulse':     ['ring', '#ff8ad8', 32, 0.25],
+  'Antler Jab':   ['fang', '#b9f3ff', 22, 0.12], 'Crystal Charge': ['rock', '#7ff6ff', 40, 0.14],
+  'Paw Swat':  ['fang', '#d9b48a', 16, 0.11], 'Pine Charge': ['leaf', '#2f7d3a', 32, 0.12],
+  'Tail Slap': ['ball', '#4f8fb8', 18, 0.09], 'River Rush':  ['ring', '#4da6e8', 24, 0.2],
+  'Head Butt': ['rock', '#d8d2c4', 16, 0.11], 'Rock Slide':  ['rock', '#8b8f99', 34, 0.14],
+  'Beak Tap':  ['spark', '#e8a53a', 16, 0.09], 'Leaf Gust':  ['leaf', '#7ad04a', 34, 0.1],
   Boulderpup:    ['rock', '#8a7866', 18, 0.12], Zapwing:      ['spark', '#fff25a', 28, 0.11],
   Drakling:      ['flame', '#a14dff', 36, 0.13], heal:        ['plus', '#6dff8f', 18, 0.09],
 };
@@ -1634,7 +1971,7 @@ renderer.xr.addEventListener?.('sessionstart', startMusic);
 function updateMusic() {
   if (!audio) return;
   const { x, z } = camera.getWorldPosition(new THREE.Vector3());
-  const song = x > GYM - 13 ? 'battle' : x < FARM + 13 ? 'farm' : z > 700 ? 'space' : 'lobby';
+  const song = x > GYM - 13 ? 'battle' : x < FARM + 13 ? 'farm' : z > 700 ? 'space' : z < OCEAN + 60 ? 'ocean' : 'lobby';
   if (!musicOn || song !== playing) {          // changing rooms or muting starts the song over
     playing = musicOn ? song : '';
     nextNote = 0; beat = 0;
@@ -1658,6 +1995,16 @@ function updateMusic() {
       if (chime) note(chime, nextNote, 1.4, 'sine', 0.1);
       if (beat % 8 === 0) { const root = [40, 36, 43, 38][Math.floor(beat / 8) % 4]; note(root, nextNote, 3, 'triangle', 0.16); note(root + 7.1, nextNote, 3, 'sine', 0.1); }
       nextNote += 0.38;
+      beat++;
+    }
+    return;
+  }
+  if (song === 'ocean') {                                  // soft rolling waves of notes
+    while (nextNote < audio.currentTime + 0.3) {
+      const root = [48, 45, 41, 43][Math.floor(beat / 8) % 4];
+      note(root + [12, 19, 24, 28, 31, 28, 24, 19][beat % 8], nextNote, 0.9, 'sine', 0.08);
+      if (beat % 8 === 0) note(root, nextNote, 2.6, 'triangle', 0.15);
+      nextNote += 0.32;
       beat++;
     }
     return;
@@ -1893,6 +2240,7 @@ function showSeat(side, name) {                 // put the right creature on thi
   const wild = creatures.find(c => c.name === name);
   if (!wild) return;
   seat.model = wild.group.clone();
+  showInk(seat.model);
   seat.model.visible = true;
   seat.model.position.set(PVP, 0, seat.fighter);
   seat.fall = 0;
@@ -2010,7 +2358,7 @@ function zone(z, sky, pull, halfX, halfZ) {
 }
 const prop = (group, geo, color, x, y, z) => { const m = shape(geo, color, x, y, z); group.add(m); return m; };
 function sprinkle(group, geo, color, count, place) {    // many copies of one shape, cheap to draw
-  const copies = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color, flatShading: true }), count);
+  const copies = new THREE.InstancedMesh(geo, toonMat({ color, flatShading: true }), count);
   const dummy = new THREE.Object3D();
   for (let i = 0; i < count; i++) {
     place(dummy, i);
@@ -2020,9 +2368,9 @@ function sprinkle(group, geo, color, count, place) {    // many copies of one sh
   copies.frustumCulled = false;
   group.add(copies);
 }
-function boulder(group, x, z, size, color) {           // a rock you can climb
-  block(x, size * 0.4, z, size * 1.3, size * 0.8, size * 1.3, 0x9a9a9a).visible = false;
-  const rock = prop(group, new THREE.DodecahedronGeometry(size * 0.85), color, x, size * 0.3, z);
+function boulder(group, x, z, size, color, base = 0) {           // a rock you can climb
+  block(x, base + size * 0.4, z, size * 1.3, size * 0.8, size * 1.3, 0x9a9a9a).visible = false;
+  const rock = prop(group, new THREE.DodecahedronGeometry(size * 0.85), color, x, base + size * 0.3, z);
   rock.material.flatShading = true;
   rock.scale.y = 0.7;
   rock.rotation.y = x * 7 + z;
@@ -2068,7 +2416,7 @@ function stars(group, z) {
 const worlds = PLANETS.map((planet, n) => {
   const group = zone(planet.z, planet.sky, planet.gravity, 25, 25);
   block(0, -0.5, planet.z, 52, 1, 52, new THREE.Color(planet.ground).getHex());
-  const wide = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshLambertMaterial({ color: planet.ground }));
+  const wide = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), toonMat({ color: planet.ground }));
   wide.rotation.x = -Math.PI / 2;
   wide.position.set(0, -0.03, planet.z);
   group.add(wide);
@@ -2206,7 +2554,7 @@ const ships = PLACES.map((place, here) => {
     const screen = placePicture(PLACES[to].name, i + 1);
     screen.position.set(Math.sin(a) * out, 0.66, z + Math.cos(a) * out);
     screen.rotation.y = a + Math.PI;
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.78, 0.04), new THREE.MeshLambertMaterial({ color: '#1c2233' }));
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.78, 0.04), toonMat({ color: '#1c2233' }));
     frame.position.z = -0.025;
     screen.add(frame);
     group.add(screen);
@@ -2304,7 +2652,7 @@ function alien(name, x, z, speed, size, rate, build) {
   scene.add(group);
   const c = { name, group, speed, size, heading: Math.random() * 6.28, timer: 0, gone: 0, escape: 1 - Math.cbrt(rate) };
   creatures.push(c);
-  c.tag = words(Math.round(rate * 100) + '%', '#ff6a5a');
+  c.tag = words(Math.round(rate * 100) + '%', rate > 0.45 ? '#ffd23d' : '#ff6a5a');
   c.tag.scale.set(0.8, 0.25, 1);
 }
 const glow = (g, pos, size, color) => {
@@ -2347,20 +2695,407 @@ alien('Voidra', 6, 1590, 2.2, 2.0, 0.1, g => {            // the strongest: a fl
     part(g, 'k', [e * 0.07, 0.42, -0.45], [0.09, 0.5, 0.09], '#7a3fd1', [-70, e * 25, 0]);
   }
 });
+// more planet creatures, two on each
+alien('Cratortle', 9, 806, 0.7, 1.4, 0.24, g => {         // a slow moon turtle with a cratered shell
+  legs(g, FOUR, '#8fd6b0', '#4c8a6c', 0.16, 0.13);
+  part(g, 's', [0, 0.3, -0.04], [0.58, 0.34, 0.62], '#7d808f');
+  part(g, 's', [0, 0.23, -0.02], [0.52, 0.18, 0.6], '#8fd6b0');
+  part(g, 's', [0, 0.36, 0.36], [0.26, 0.24, 0.26], '#8fd6b0');
+  eyes(g, 0.07, 0.4, 0.47);
+  for (const [x, y, z] of [[0, 0.47, -0.04], [0.17, 0.42, 0.08], [-0.16, 0.42, -0.16], [0.14, 0.42, -0.2], [-0.15, 0.43, 0.08]])
+    part(g, 's', [x, y, z], [0.13, 0.045, 0.13], '#b9bcc9');
+});
+alien('Glimmoth', -10, 807, 2.1, 1.3, 0.26, g => {        // a fluffy moth with glowing wing spots
+  legs(g, [[-0.08, 0.06], [0.08, 0.06], [-0.08, -0.1], [0.08, -0.1]], '#6d5a8c', '#4a3c66', 0.15, 0.04);
+  part(g, 's', [0, 0.29, -0.08], [0.24, 0.24, 0.42], '#f3e9ff');
+  part(g, 's', [0, 0.42, 0.16], [0.28, 0.27, 0.25], '#f3e9ff');
+  eyes(g, 0.075, 0.45, 0.27);
+  for (const e of [-1, 1]) {
+    part(g, 's', [e * 0.34, 0.5, -0.02], [0.46, 0.04, 0.34], '#b79cf0', [0, e * 20, e * 28]);
+    part(g, 's', [e * 0.27, 0.34, -0.22], [0.3, 0.035, 0.24], '#8f74d8', [0, -e * 25, e * 12]);
+    glow(g, [e * 0.42, 0.57, -0.01], [0.12, 0.04, 0.12], '#ffe86b');
+    part(g, 's', [e * 0.08, 0.62, 0.2], [0.025, 0.2, 0.025], '#6d5a8c', [15, 0, -e * 25]);
+    glow(g, [e * 0.125, 0.72, 0.23], [0.06, 0.06, 0.06], '#ffe86b');
+  }
+});
+alien('Dustail', -9, 1205, 2.3, 1.4, 0.22, g => {         // a desert fox with huge ears and a puffy tail
+  legs(g, FOUR, '#e8a04a', '#5a3422', 0.22, 0.09);
+  part(g, 's', [0, 0.34, -0.02], [0.32, 0.3, 0.52], '#e8a04a');
+  part(g, 's', [0, 0.52, 0.26], [0.3, 0.28, 0.27], '#e8a04a');
+  part(g, 's', [0, 0.47, 0.4], [0.15, 0.12, 0.16], '#fff1d6');
+  part(g, 's', [0, 0.49, 0.48], [0.055, 0.045, 0.04], '#3a1a14');
+  eyes(g, 0.08, 0.57, 0.375);
+  for (const e of [-1, 1]) {
+    part(g, 'k', [e * 0.13, 0.75, 0.22], [0.17, 0.3, 0.07], '#e8a04a', [0, 0, -e * 25]);
+    part(g, 'k', [e * 0.128, 0.73, 0.25], [0.09, 0.2, 0.04], '#7a3422', [0, 0, -e * 25]);
+  }
+  for (const [y, z, s] of [[0.4, -0.32, 0.18], [0.47, -0.44, 0.24], [0.56, -0.53, 0.2]]) part(g, 's', [0, y, z], [s, s, s], '#e8a04a');
+  part(g, 's', [0, 0.65, -0.57], [0.13, 0.13, 0.13], '#fff1d6');
+});
+alien('Scorpyre', 10, 1208, 1.5, 1.4, 0.2, g => {         // a fire scorpion with claws and a burning stinger
+  legs(g, [[-0.2, 0.12], [0.2, 0.12], [-0.2, -0.16], [0.2, -0.16]], '#7a1f2b', '#3a0f16', 0.17, 0.08);
+  part(g, 's', [0, 0.25, -0.02], [0.4, 0.24, 0.52], '#b0303f');
+  part(g, 's', [0, 0.3, 0.24], [0.3, 0.24, 0.24], '#b0303f');
+  eyes(g, 0.07, 0.36, 0.345);
+  for (const e of [-1, 1]) {
+    part(g, 's', [e * 0.24, 0.23, 0.3], [0.09, 0.09, 0.22], '#7a1f2b', [0, e * 35, 0]);
+    part(g, 's', [e * 0.32, 0.25, 0.45], [0.18, 0.13, 0.2], '#d8485a');
+    part(g, 'k', [e * 0.27, 0.25, 0.6], [0.06, 0.15, 0.06], '#f2c14e', [90, 0, 0]);
+  }
+  for (const [y, z, s] of [[0.34, -0.3, 0.16], [0.47, -0.39, 0.14], [0.61, -0.37, 0.125], [0.72, -0.26, 0.11]])
+    part(g, 's', [0, y, z], [s, s, s], '#b0303f');
+  glow(g, [0, 0.76, -0.14], [0.12, 0.12, 0.14], '#ff9a1f');
+});
+alien('Jellume', -9, 1606, 0.9, 1.5, 0.16, g => {         // a floating space jellyfish
+  part(g, 's', [0, 0.5, 0], [0.5, 0.36, 0.5], '#ff8ad8');
+  part(g, 's', [0, 0.42, 0], [0.42, 0.16, 0.42], '#ffc2ea');
+  eyes(g, 0.085, 0.49, 0.235);
+  for (let i = 0; i < 7; i++) {
+    const a = i * 0.898, x = Math.sin(a) * 0.15, z = Math.cos(a) * 0.15;
+    for (let j = 0; j < 3; j++) part(g, 's', [x + Math.sin(a + j * 2) * 0.03, 0.32 - j * 0.09, z], [0.055, 0.12, 0.055], '#d45fc0');
+    glow(g, [x, 0.06, z], [0.06, 0.06, 0.06], '#7ff6ff');
+  }
+  for (const [x, z] of [[0, 0], [0.13, 0.08], [-0.12, -0.09]]) glow(g, [x, 0.67 - Math.abs(x) * 0.3, z], [0.08, 0.05, 0.08], '#7ff6ff');
+});
+creatures.at(-1).floats = creatures.at(-1).group.children[0];
+alien('Crystag', 11, 1604, 2.0, 1.5, 0.15, g => {         // a deer with crystal antlers
+  legs(g, FOUR, '#3f5fb8', '#b9f3ff', 0.3, 0.085);
+  part(g, 's', [0, 0.42, -0.04], [0.32, 0.3, 0.52], '#5a7fe0');
+  part(g, 's', [0, 0.55, 0.19], [0.18, 0.3, 0.18], '#5a7fe0');
+  part(g, 's', [0, 0.69, 0.27], [0.24, 0.23, 0.27], '#5a7fe0');
+  part(g, 's', [0, 0.65, 0.39], [0.13, 0.11, 0.13], '#a9c2ff');
+  eyes(g, 0.075, 0.73, 0.37);
+  for (const e of [-1, 1]) {
+    glow(g, [e * 0.11, 0.9, 0.22], [0.035, 0.3, 0.035], '#7ff6ff');
+    g.children.at(-1).rotation.z = -e * 0.4;
+    for (const [x, y] of [[0.22, 0.95], [0.1, 1.03], [0.19, 1.08]]) glow(g, [e * x, y, 0.22], [0.045, 0.14, 0.045], '#7ff6ff');
+    part(g, 's', [e * 0.16, 0.74, 0.2], [0.13, 0.06, 0.06], '#3f5fb8', [0, 0, e * 25]);
+  }
+  glow(g, [0, 0.48, -0.31], [0.09, 0.14, 0.09], '#b9f3ff');
+});
+// valley creatures: medium to catch
+alien('Pinecub', 5, VALLEY + 45, 1.2, 1.4, 0.55, g => {   // a little bear with pine tufts
+  legs(g, FOUR, '#8a5a34', '#3f2817', 0.19, 0.13);
+  part(g, 's', [0, 0.33, -0.03], [0.44, 0.38, 0.52], '#8a5a34');
+  part(g, 's', [0, 0.57, 0.19], [0.36, 0.33, 0.31], '#8a5a34');
+  part(g, 's', [0, 0.52, 0.33], [0.17, 0.13, 0.12], '#d9b48a');
+  part(g, 's', [0, 0.55, 0.39], [0.06, 0.045, 0.04], '#2a1a10');
+  eyes(g, 0.085, 0.63, 0.315);
+  for (const e of [-1, 1]) part(g, 's', [e * 0.15, 0.73, 0.17], [0.13, 0.13, 0.09], '#8a5a34');
+  for (const [x, y, z] of [[0, 0.79, 0.15], [0, 0.55, -0.1], [0, 0.51, -0.24]]) part(g, 'k', [x, y, z], [0.14, 0.2, 0.14], '#2f7d3a');
+});
+alien('Ripplet', -7, VALLEY + 22, 1.7, 1.4, 0.52, g => {  // a river otter with a long paddle tail
+  legs(g, FOUR, '#4f8fb8', '#2c5570', 0.14, 0.09);
+  part(g, 's', [0, 0.25, -0.05], [0.28, 0.25, 0.6], '#4f8fb8');
+  part(g, 's', [0, 0.4, 0.27], [0.29, 0.26, 0.26], '#4f8fb8');
+  part(g, 's', [0, 0.35, 0.39], [0.18, 0.12, 0.1], '#e6f4ff');
+  part(g, 's', [0, 0.38, 0.445], [0.055, 0.04, 0.03], '#16303f');
+  eyes(g, 0.075, 0.45, 0.375);
+  for (const e of [-1, 1]) part(g, 's', [e * 0.13, 0.52, 0.24], [0.09, 0.09, 0.08], '#4f8fb8');
+  part(g, 's', [0, 0.24, -0.42], [0.15, 0.12, 0.3], '#4f8fb8');
+  part(g, 's', [0, 0.23, -0.62], [0.2, 0.06, 0.24], '#2c5570');
+  part(g, 's', [0, 0.2, 0.14], [0.2, 0.17, 0.3], '#e6f4ff');
+});
+alien('Pebblehorn', 8, VALLEY - 8, 1.5, 1.4, 0.5, g => {  // a mountain goat with curly stone horns
+  legs(g, FOUR, '#d8d2c4', '#4a453c', 0.26, 0.09);
+  part(g, 's', [0, 0.41, -0.03], [0.36, 0.33, 0.52], '#d8d2c4');
+  part(g, 's', [0, 0.6, 0.24], [0.25, 0.27, 0.27], '#d8d2c4');
+  part(g, 's', [0, 0.55, 0.37], [0.14, 0.13, 0.12], '#b9ae9a');
+  eyes(g, 0.075, 0.65, 0.355);
+  part(g, 'k', [0, 0.43, 0.37], [0.07, 0.15, 0.05], '#f4efe4', [180, 0, 0]);
+  for (const e of [-1, 1]) {
+    for (const [y, z, s] of [[0.75, 0.21, 0.11], [0.8, 0.12, 0.1], [0.78, 0.03, 0.085], [0.7, 0, 0.07]])
+      part(g, 's', [e * (0.1 + (0.8 - y) * 0.3), y, z], [s, s, s], '#77777f');
+    part(g, 's', [e * 0.17, 0.62, 0.2], [0.15, 0.06, 0.07], '#d8d2c4', [0, 0, -e * 20]);
+  }
+  part(g, 's', [0, 0.52, -0.3], [0.09, 0.15, 0.09], '#f4efe4', [-30, 0, 0]);
+});
+alien('Hootleaf', -5, VALLEY - 34, 1.9, 1.4, 0.48, g => {  // an owl with leaves for wings
+  legs(g, [[-0.09, 0], [0.09, 0]], '#e8a53a', '#a86f1c', 0.14, 0.055);
+  part(g, 's', [0, 0.34, -0.02], [0.36, 0.42, 0.33], '#a98255');
+  part(g, 's', [0, 0.6, 0.02], [0.4, 0.33, 0.32], '#a98255');
+  part(g, 's', [0, 0.31, 0.09], [0.25, 0.3, 0.19], '#f0dfb8');
+  for (const e of [-1, 1]) {
+    part(g, 's', [e * 0.095, 0.63, 0.155], [0.16, 0.16, 0.06], '#f0dfb8');
+    eyes(g, 0.095, 0.63, 0.19);
+    part(g, 'k', [e * 0.14, 0.8, 0.03], [0.09, 0.17, 0.06], '#3f9a46', [0, 0, -e * 30]);
+    const wing = new THREE.Group();                        // a big leaf wing, hinged at the shoulder
+    wing.name = 'wing';
+    wing.userData.side = e;
+    wing.position.set(e * 0.17, 0.47, -0.02);
+    part(wing, 's', [e * 0.22, 0, 0], [0.44, 0.06, 0.27], '#3f9a46');
+    part(wing, 's', [e * 0.4, 0, -0.07], [0.24, 0.045, 0.19], '#2f7d3a');
+    part(wing, 's', [e * 0.22, 0.033, 0], [0.4, 0.015, 0.025], '#a7e07a');
+    g.add(wing);
+  }
+  part(g, 'k', [0, 0.56, 0.2], [0.07, 0.11, 0.06], '#e8a53a', [150, 0, 0]);
+  part(g, 's', [0, 0.2, -0.22], [0.16, 0.06, 0.24], '#2f7d3a', [-30, 0, 0]);
+});
+Object.assign(creatures.at(-1), { floats: creatures.at(-1).group.children[0], hover: 0.6, flies: true });
+creatures.at(-1).floats.position.y = 0.6;
+// ---------- the ocean: four depths, and the deeper you go the better the creatures ----------
+const OCEAN = -600;
+const DEPTHS = [        // top = height of the sea floor there. You start high up and dive down.
+  { name: 'SHALLOWS', top: 18, at: 36,  sand: '#e9d99c', water: '#4fd0dc' },
+  { name: 'REEF',     top: 12, at: 12,  sand: '#d8a48c', water: '#2596c0' },
+  { name: 'DEEP',     top: 6,  at: -12, sand: '#5f7896', water: '#135684' },
+  { name: 'ABYSS',    top: 0,  at: -36, sand: '#2c3050', water: '#0a1c3e' },
+];
+const sea = zone(OCEAN, '#4fd0dc', 1.5, 16, 48);     // water: you sink slowly
+DEPTHS.forEach((d, n) => {
+  const z = OCEAN + d.at;
+  block(0, (d.top - 1) / 2, z, 33, d.top + 1, 24, d.sand);
+  const spot = seed => [(scatter(seed) - 0.5) * 29, z + (scatter(seed + 0.5) - 0.5) * 20];
+  const weeds = [...Array(46).keys()].map(i => [...spot(n * 100 + i), 0.5 + scatter(i + n * 7) * (1 + n * 0.3)]);
+  sprinkle(sea, new THREE.ConeGeometry(0.16, 1.6, 6), ['#35b56a', '#2f9e7a', '#2a7d8c', '#3a4f9a'][n], weeds.length, (o, i) => {
+    const [x, wz, h] = weeds[i]; o.position.set(x, d.top + h * 0.8, wz); o.scale.set(1, h, 1); o.rotation.set(0, i, Math.sin(i) * 0.2); });
+  ['#ff6f91', '#ffb03a', '#b46cff'].forEach((color, k) => sprinkle(sea, new THREE.CylinderGeometry(0.16, 0.06, 0.6, 7), color, 34, (o, i) => {
+    const [x, wz] = spot(500 + n * 90 + k * 40 + Math.floor(i / 3));          // three branches make one coral
+    o.position.set(x + (i % 3 - 1) * 0.2, d.top + 0.25, wz); o.rotation.set(0, 0, (1 - i % 3) * 0.55); o.scale.setScalar(n === 3 ? 0.7 : 1);
+  }));
+  for (let i = 0; i < 6; i++) {
+    const [x, wz] = spot(900 + n * 20 + i), size = 0.7 + scatter(i + n) * 0.9;
+    boulder(sea, x, wz, size, ['#c9b38a', '#a8788c', '#4a607e', '#343a5c'][n], d.top);
+  }
+  const sign = words(d.name + ' ' + (n + 1), ['#ffe27a', '#ffa27a', '#8fd8ff', '#d79bff'][n]);
+  sign.position.set(0, d.top + 3.2, z + 7);
+  sign.scale.set(3, 0.94, 1);
+  sign.visible = true;
+  sea.add(sign);
+});
+// rocky canyon walls
+sprinkle(sea, new THREE.DodecahedronGeometry(1), '#3d5a78', 260, (o, i) => {
+  const side = i % 2 ? 1 : -1, z = OCEAN - 48 + (Math.floor(i / 2) % 26) * 3.7, level = Math.floor(i / 52);
+  o.position.set(side * (18 + scatter(i) * 2), level * 5.4 + scatter(i + 3) * 2, z);
+  o.scale.set(2.2 + scatter(i + 1), 3 + scatter(i + 2) * 2, 2.4);
+  o.rotation.set(i, i * 2, 0);
+});
+// the surface, far above you
+const surface = new THREE.Mesh(new THREE.PlaneGeometry(34, 98), new THREE.MeshBasicMaterial({ color: '#d8fbff', transparent: true, opacity: 0.28, side: THREE.DoubleSide, fog: false }));
+surface.rotation.x = Math.PI / 2;
+surface.position.set(0, 30, OCEAN);
+sea.add(surface);
+// a sunken ship and treasure at the very bottom
+for (const [x, y, z, w, h, depth] of [[7, 0.9, -40, 4, 1.8, 7], [7, 2.2, -42.5, 3, 0.9, 2]]) {
+  const hull = prop(sea, new THREE.BoxGeometry(w, h, depth), '#6b4a34', x, y, OCEAN + z);
+  block(x, y, OCEAN + z, w, h, depth, 0x9a9a9a).visible = false;
+  hull.rotation.y = 0.001;
+}
+for (const [z, h] of [[-39, 4.5], [-42, 3.5]]) prop(sea, new THREE.CylinderGeometry(0.12, 0.16, h, 8), '#4d3526', 7, 1.8 + h / 2, OCEAN + z).rotation.z = 0.16;
+prop(sea, new THREE.BoxGeometry(0.9, 0.55, 0.6), '#a9713f', -6, 0.3, OCEAN - 44);
+prop(sea, new THREE.BoxGeometry(0.96, 0.12, 0.66), '#ffcb3d', -6, 0.62, OCEAN - 44).material.emissive.set('#8a6500');
+// bubble jets at each cliff carry you back up
+const JETS = [{ z: OCEAN + 22.4, base: 12, top: 18 }, { z: OCEAN - 1.6, base: 6, top: 12 }, { z: OCEAN - 25.6, base: 0, top: 6 }];
+const JET_X = -11, bubbleDummy = new THREE.Object3D();
+const bubbles = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 8, 6),
+  new THREE.MeshBasicMaterial({ color: '#e8fdff', transparent: true, opacity: 0.65 }), 240);
+bubbles.frustumCulled = false;
+sea.add(bubbles);
+for (const jet of JETS) {
+  const ring = prop(sea, new THREE.TorusGeometry(1.4, 0.13, 10, 36), '#aef6ff', JET_X, jet.base + 0.12, jet.z);
+  ring.rotation.x = Math.PI / 2;
+  ring.material.emissive.set('#2a8a9a');
+  const sign = words('UP', '#aef6ff');
+  sign.position.set(JET_X, jet.base + 2.4, jet.z);
+  sign.scale.set(1.1, 0.34, 1);
+  sign.visible = true;
+  sea.add(sign);
+}
+const swimPaws = [null, null];
+let bubbleTime = 0, waterLook = null;
+scene.fog = new THREE.Fog('#9fd4ff', 1000, 2000);      // only thick under water
+function updateOcean(dt) {
+  if (!sea.visible) { scene.fog.near = 1000; scene.fog.far = 2000; waterLook = null; swimPaws.fill(null); return; }
+  // the water gets darker the deeper you are
+  const head = camera.getWorldPosition(new THREE.Vector3());
+  const depth = THREE.MathUtils.clamp((19 - head.y) / 6, 0, 2.999), n = Math.floor(depth);
+  waterLook = (waterLook || new THREE.Color()).set(DEPTHS[n].water).lerp(new THREE.Color(DEPTHS[n + 1].water), depth - n);
+  scene.background.copy(waterLook);
+  scene.fog.color.copy(waterLook);
+  scene.fog.near = 7;
+  scene.fog.far = 48;
+  bubbleTime += dt;
+  JETS.forEach((jet, j) => {
+    for (let i = 0; i < 80; i++) {
+      const k = (scatter(i + j * 80) + bubbleTime * 0.45) % 1, around = i * 2.4, out = 0.2 + scatter(i + 7) * 1.1;
+      bubbleDummy.position.set(JET_X + Math.sin(around) * out, jet.base + k * (jet.top - jet.base + 2.5), jet.z + Math.cos(around) * out);
+      bubbleDummy.scale.setScalar(0.5 + scatter(i + 11));
+      bubbleDummy.updateMatrix();
+      bubbles.setMatrixAt(j * 80 + i, bubbleDummy.matrix);
+    }
+  });
+  bubbles.instanceMatrix.needsUpdate = true;
+  const onFoot = walking && !renderer.xr.isPresenting, me = onFoot ? feet : new THREE.Vector3(head.x, rig.position.y, head.z);
+  const jet = JETS.find(j => Math.hypot(me.x - JET_X, me.z - j.z) < 1.7 && me.y > j.base - 0.5 && me.y < j.top + 2.5);
+  if (onFoot) {
+    if (keys.has('Space')) upSpeed = Math.max(upSpeed, 3);              // hold Space to swim up
+    upSpeed = Math.max(upSpeed, -2.5);
+    if (jet) { upSpeed = 4; if (feet.y > jet.top + 0.4) feet.z += 3 * dt; }
+    return;
+  }
+  if (!renderer.xr.isPresenting) return;
+  // swimming: a fast paw stroke through the water pushes you the other way
+  hands.forEach((hand, i) => {
+    if (!hand.grip.visible) { swimPaws[i] = null; return; }
+    if (swimPaws[i] && !hand.anchor && dt > 0) {
+      const stroke = hand.grip.position.clone().sub(swimPaws[i]).applyQuaternion(rig.quaternion).divideScalar(dt);
+      const fast = Math.min(stroke.length(), 5);
+      if (fast > 0.5) velocity.addScaledVector(stroke.normalize(), -0.9 * fast * fast * dt);
+    }
+    (swimPaws[i] ||= new THREE.Vector3()).copy(hand.grip.position);
+  });
+  velocity.multiplyScalar(Math.max(0, 1 - 0.8 * dt)).clampLength(0, MAX_SPEED);       // water slows you down
+  if (jet) {
+    velocity.y += (4 - velocity.y) * Math.min(1, 6 * dt);
+    if (rig.position.y > jet.top + 0.4) velocity.z = Math.max(velocity.z, 3);        // drift onto the ledge
+  }
+}
+
+// sea creatures: three at each depth
+function seaCreature(name, level, x, dz, speed, size, rate, hover, build) {
+  const d = DEPTHS[level];
+  alien(name, x, OCEAN + d.at + dz, speed, size, rate, build);
+  const c = creatures.at(-1);
+  Object.assign(c, { ground: d.top, range: [OCEAN + d.at - 10, OCEAN + d.at + 10], floats: c.group.children[0], hover, flies: true });
+  c.group.position.y = d.top;
+}
+const tail = (g, y, z, color, w = 0.34) => part(g, 's', [0, y, z], [w, 0.06, 0.2], color);
+const fins = (g, x, y, z, color, long = 0.3) => { for (const e of [-1, 1]) part(g, 's', [e * x, y, z], [long, 0.05, 0.18], color, [0, e * 20, -e * 20]); };
+seaCreature('Bubblin', 0, -5, 2, 1.0, 1.2, 0.65, 0.4, g => {      // a round puffer fish
+  part(g, 's', [0, 0.36, 0], [0.5, 0.46, 0.5], '#ffd23d');
+  eyes(g, 0.11, 0.44, 0.23);
+  part(g, 's', [0, 0.29, 0.26], [0.13, 0.08, 0.07], '#ff8a5a');
+  for (const [x, y, z] of [[0, 0.62, 0], [0.24, 0.5, -0.05], [-0.24, 0.5, -0.05], [0, 0.5, -0.22], [0.25, 0.26, -0.08], [-0.25, 0.26, -0.08]])
+    part(g, 'k', [x, y, z], [0.08, 0.13, 0.08], '#e8902a', [z * 180, 0, -x * 200]);
+  fins(g, 0.28, 0.34, 0, '#ff8a5a', 0.2);
+  tail(g, 0.36, -0.32, '#ff8a5a', 0.1);
+});
+seaCreature('Shellby', 0, 5, -3, 0.8, 1.3, 0.6, 0.25, g => {      // a sea turtle
+  part(g, 's', [0, 0.36, -0.04], [0.56, 0.3, 0.62], '#3f8f4a');
+  part(g, 's', [0, 0.29, -0.04], [0.5, 0.16, 0.56], '#e8d58a');
+  part(g, 's', [0, 0.36, 0.36], [0.26, 0.24, 0.28], '#8fd46a');
+  eyes(g, 0.07, 0.42, 0.47);
+  fins(g, 0.37, 0.28, 0.12, '#8fd46a', 0.38);
+  fins(g, 0.27, 0.27, -0.3, '#8fd46a', 0.22);
+});
+seaCreature('Finnip', 0, 2, 4, 1.5, 1.1, 0.55, 0.7, g => {        // a striped little fish
+  part(g, 's', [0, 0.34, 0], [0.24, 0.38, 0.52], '#ff7a2a');
+  for (const z of [0.05, -0.13]) part(g, 's', [0, 0.34, z], [0.255, 0.37, 0.07], '#ffffff');
+  eyes(g, 0.085, 0.4, 0.2);
+  part(g, 's', [0, 0.34, -0.34], [0.05, 0.34, 0.2], '#ff7a2a');
+  part(g, 's', [0, 0.56, -0.03], [0.04, 0.16, 0.24], '#ff9a4a');
+  fins(g, 0.15, 0.28, 0.02, '#ff9a4a', 0.16);
+});
+seaCreature('Coralope', 1, -6, 0, 1.1, 1.4, 0.45, 0.5, g => {     // a seahorse with coral antlers
+  part(g, 's', [0, 0.32, 0], [0.26, 0.44, 0.24], '#ff6f91');
+  part(g, 's', [0, 0.62, 0.07], [0.27, 0.25, 0.27], '#ff8fa8');
+  part(g, 's', [0, 0.59, 0.27], [0.1, 0.09, 0.24], '#ff6f91');
+  eyes(g, 0.085, 0.67, 0.17);
+  for (const [y, z, s] of [[0.1, -0.05, 0.17], [0.02, 0.03, 0.12], [0.06, 0.12, 0.09]]) part(g, 's', [0, y, z], [s, s, s], '#ff6f91');
+  for (const e of [-1, 1]) {
+    part(g, 'k', [e * 0.1, 0.82, 0.03], [0.07, 0.22, 0.07], '#ffb03a', [0, 0, -e * 30]);
+    part(g, 'k', [e * 0.18, 0.86, 0.03], [0.05, 0.13, 0.05], '#ffb03a', [0, 0, -e * 75]);
+  }
+  fins(g, 0.01, 0.4, -0.16, '#ffd23d', 0.08);
+});
+seaCreature('Clampurr', 1, 6, 3, 0.7, 1.4, 0.4, 0.15, g => {      // a cat-eared clam with a pearl
+  part(g, 's', [0, 0.2, 0], [0.56, 0.22, 0.48], '#b79cf0');
+  part(g, 's', [0, 0.52, -0.1], [0.56, 0.2, 0.48], '#cdb6ff', [-32, 0, 0]);
+  part(g, 's', [0, 0.33, 0.02], [0.34, 0.24, 0.3], '#ffd7e6');
+  eyes(g, 0.075, 0.38, 0.16);
+  glow(g, [0, 0.29, 0.21], [0.1, 0.1, 0.1], '#ffffff');
+  for (const e of [-1, 1]) part(g, 'k', [e * 0.16, 0.66, -0.08], [0.13, 0.18, 0.1], '#cdb6ff', [-20, 0, -e * 20]);
+});
+seaCreature('Octopip', 1, 0, -4, 1.2, 1.5, 0.38, 0.35, g => {     // a little octopus
+  part(g, 's', [0, 0.46, 0], [0.42, 0.42, 0.4], '#ff5a4a');
+  eyes(g, 0.1, 0.45, 0.19);
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    part(g, 's', [Math.sin(a) * 0.2, 0.22, Math.cos(a) * 0.2], [0.11, 0.2, 0.11], '#ff5a4a');
+    part(g, 's', [Math.sin(a) * 0.29, 0.1, Math.cos(a) * 0.29], [0.09, 0.09, 0.09], '#ff9a8a');
+  }
+});
+seaCreature('Glowray', 2, -5, -2, 1.6, 1.9, 0.3, 0.9, g => {      // a manta ray with glowing spots
+  part(g, 's', [0, 0.3, 0], [0.34, 0.17, 0.56], '#2f5fb8');
+  for (const e of [-1, 1]) {
+    part(g, 's', [e * 0.33, 0.3, -0.02], [0.44, 0.06, 0.38], '#2f5fb8', [0, e * 18, e * 8]);
+    part(g, 's', [e * 0.57, 0.34, -0.1], [0.2, 0.04, 0.2], '#27509c', [0, e * 30, e * 18]);
+    glow(g, [e * 0.27, 0.34, 0], [0.09, 0.04, 0.09], '#6ff6ff');
+    part(g, 'k', [e * 0.1, 0.33, 0.32], [0.08, 0.17, 0.06], '#2f5fb8', [70, 0, 0]);
+  }
+  eyes(g, 0.09, 0.39, 0.24);
+  part(g, 's', [0, 0.3, -0.48], [0.05, 0.05, 0.5], '#27509c');
+});
+seaCreature('Voltail', 2, 5, 2, 2.0, 1.9, 0.26, 0.4, g => {       // an electric eel
+  for (let i = 0; i < 7; i++)
+    part(g, 's', [Math.sin(i * 1.1) * 0.12, 0.3, 0.22 - i * 0.14], [0.24 - i * 0.022, 0.24 - i * 0.022, 0.22], '#4a7a3a');
+  part(g, 's', [0, 0.34, 0.36], [0.3, 0.26, 0.32], '#5c9446');
+  eyes(g, 0.09, 0.42, 0.47);
+  for (const z of [0.1, -0.18, -0.44]) glow(g, [0, 0.46 - (z < -0.3 ? 0.05 : 0), z], [0.06, 0.14, 0.09], '#ffe93d');
+});
+seaCreature('Anglurk', 2, 0, -6, 1.4, 1.9, 0.22, 0.5, g => {      // an angler fish with a lantern
+  part(g, 's', [0, 0.38, 0], [0.48, 0.46, 0.52], '#4a3566');
+  part(g, 's', [0, 0.27, 0.2], [0.34, 0.13, 0.22], '#241a38');
+  for (const x of [-0.11, -0.04, 0.04, 0.11]) part(g, 'k', [x, 0.3, 0.3], [0.04, 0.08, 0.03], '#ffffff', [180, 0, 0]);
+  eyes(g, 0.11, 0.47, 0.23);
+  part(g, 's', [0, 0.68, 0.14], [0.03, 0.26, 0.03], '#241a38', [35, 0, 0]);
+  glow(g, [0, 0.8, 0.25], [0.12, 0.12, 0.12], '#aaff6a');
+  fins(g, 0.27, 0.32, -0.04, '#6a4f8c', 0.2);
+  tail(g, 0.38, -0.34, '#6a4f8c', 0.08);
+});
+seaCreature('Krakaboo', 3, -6, 0, 1.6, 2.3, 0.15, 0.6, g => {     // a giant squid ghost
+  part(g, 's', [0, 0.58, -0.04], [0.36, 0.5, 0.34], '#c43a72');
+  part(g, 'k', [0, 0.9, -0.04], [0.42, 0.24, 0.22], '#c43a72');
+  eyes(g, 0.095, 0.5, 0.14);
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3 + 0.5;
+    part(g, 's', [Math.sin(a) * 0.13, 0.26, Math.cos(a) * 0.13], [0.08, 0.28, 0.08], '#e0558c');
+    glow(g, [Math.sin(a) * 0.19, 0.11, Math.cos(a) * 0.19], [0.08, 0.08, 0.08], '#ff9ad0');
+  }
+});
+seaCreature('Abyssail', 3, 4, 6, 1.3, 2.6, 0.12, 0.7, g => {      // a deep-sea whale with a sail
+  part(g, 's', [0, 0.38, 0.04], [0.46, 0.42, 0.7], '#1f3f70');
+  part(g, 's', [0, 0.29, 0.1], [0.4, 0.26, 0.6], '#9fc4e8');
+  eyes(g, 0.17, 0.44, 0.31);
+  part(g, 's', [0, 0.66, -0.06], [0.05, 0.32, 0.38], '#4de3ff');
+  fins(g, 0.3, 0.27, 0.06, '#1f3f70', 0.34);
+  part(g, 's', [0, 0.4, -0.4], [0.18, 0.18, 0.24], '#1f3f70');
+  tail(g, 0.42, -0.56, '#1f3f70', 0.5);
+  for (const e of [-1, 1]) for (const z of [0.12, -0.08]) glow(g, [e * 0.23, 0.42, z], [0.045, 0.045, 0.045], '#6ff6ff');
+});
+seaCreature('Tidewyrm', 3, -1, -7, 2.3, 2.8, 0.08, 0.6, g => {    // the sea dragon: the strongest of all
+  for (let i = 0; i < 6; i++) {
+    part(g, 's', [Math.sin(i * 1.3) * 0.13, 0.3, 0.1 - i * 0.14], [0.3 - i * 0.035, 0.28 - i * 0.033, 0.24], '#0f8f8a');
+    part(g, 'k', [Math.sin(i * 1.3) * 0.13, 0.47 - i * 0.025, 0.1 - i * 0.14], [0.06, 0.16 - i * 0.012, 0.1], '#ffcb3d');
+  }
+  part(g, 's', [0, 0.52, 0.24], [0.34, 0.3, 0.34], '#12a89c');
+  part(g, 's', [0, 0.46, 0.43], [0.22, 0.17, 0.22], '#12a89c');
+  eyes(g, 0.095, 0.6, 0.37);
+  for (const e of [-1, 1]) {
+    part(g, 'k', [e * 0.13, 0.73, 0.18], [0.08, 0.24, 0.08], '#ffcb3d', [-25, 0, -e * 28]);
+    glow(g, [e * 0.05, 0.47, 0.54], [0.03, 0.03, 0.03], '#6ff6ff');
+    part(g, 's', [e * 0.3, 0.42, 0.04], [0.34, 0.04, 0.22], '#4de3ff', [0, e * 25, e * 25]);
+  }
+});
+
 drawSign();
 
 // ---------- portals ----------
-function portal(x, z, color, toX, toZ = 0) {
-  const ring = shape(new THREE.TorusGeometry(0.8, 0.09, 14, 48), color, x, 0.85, z);
+function portal(x, z, color, toX, toZ = 0, y = 0, toY = 0) {
+  const ring = shape(new THREE.TorusGeometry(0.8, 0.09, 14, 48), color, x, y + 0.85, z);
   const glow = new THREE.Mesh(new THREE.CircleGeometry(0.75, 40),
     new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
   ring.add(glow);
-  return { x, z, toX, toZ };
+  return { x, z, toX, toZ, y, toY };
 }
 const portals = [portal(2, -2.3, '#c58cff', GYM), portal(GYM, 4.5, '#7ed957', 0),
   portal(-2.2, -3.6, '#ffb347', -60), portal(-60, 4.5, '#7ed957', 0),
   portal(0.2, -5.2, '#ff5a5a', PVP), portal(PVP, 4.5, '#7ed957', 0),
-  portal(2.5, 2.8, '#4de3ff', 0, VALLEY + 66), portal(0, VALLEY + 71, '#7ed957', 0)];
+  portal(2.5, 2.8, '#4de3ff', 0, VALLEY + 66), portal(0, VALLEY + 71, '#7ed957', 0),
+  portal(-4.4, -4.5, '#2ad4c4', 0, OCEAN + 43.5, 0, 18.05), portal(0, OCEAN + 46.8, '#7ed957', 0, 0, 18, 0)];
+const oceanSign = words('OCEAN', '#5ff0e0');
+oceanSign.position.set(-4.4, 2.0, -4.5);
+oceanSign.visible = true;
 const valleySign = words('VALLEY', '#4de3ff');
 valleySign.position.set(2.5, 2.0, 2.8);
 valleySign.visible = true;
@@ -2370,11 +3105,11 @@ pvpSign.visible = true;
 function checkPortals() {
   if (walking && !renderer.xr.isPresenting) return;     // walking has its own check
   const head = camera.getWorldPosition(new THREE.Vector3());
-  const gate = portals.find(p => Math.hypot(head.x - p.x, head.z - p.z) < 0.55 && head.y < 2.2);
+  const gate = portals.find(p => Math.hypot(head.x - p.x, head.z - p.z) < 0.55 && head.y - p.y < 2.2 && head.y - p.y > -0.5);
   if (!gate) return;
   rig.position.x += gate.toX - head.x;     // arrive in the middle of the other map
   rig.position.z += gate.toZ - head.z;
-  rig.position.y = 0;
+  rig.position.y = gate.toY;
   velocity.set(0, 0, 0);
   for (const hand of hands) hand.anchor = hand.last = null;
   trails.forEach(t => t.length = 0);
@@ -2384,7 +3119,9 @@ function checkPortals() {
 function pattern(draw) {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
-  draw(c.getContext('2d'));
+  const g = c.getContext('2d');
+  draw(g);
+  g.fillStyle = 'rgba(245, 245, 245, 0.65)'; g.fillRect(0, 0, 256, 256);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -2432,7 +3169,7 @@ const LOOKS = {
   '5a3a24': 'planks', 'f5f0e6': 'planks',
 };
 scene.traverse(mesh => {
-  const name = mesh.material && mesh.material.color && LOOKS[mesh.material.color.getHexString()];
+  const name = mesh.material && mesh.material.color && LOOKS[mesh.material.userData.paint || mesh.material.color.getHexString()];
   if (!name) return;
   const texture = TEXTURES[name].clone();
   if (mesh.userData.size) {          // keep the pattern the same size on every face
@@ -2531,7 +3268,7 @@ function walkAround(dt) {
     if (far > 0.0001) { feet.x = nx + dx / far * 0.25; feet.z = nz + dz / far * 0.25; }
     else feet.addScaledVector(move, -2.8 * dt);
   }
-  if (grounded && keys.has('Space')) upSpeed = 5;
+  if (grounded && keys.has('Space')) upSpeed = shop.boots ? 6.5 : 5;
   const before = feet.y;
   upSpeed -= 12 * gravity / 9.8 * dt;
   feet.y += upSpeed * dt;
@@ -2545,8 +3282,8 @@ function walkAround(dt) {
   if (going) stride += dt * 7;
   if (going && grounded && Math.floor(stride / Math.PI) !== step) pawSound(feet);
   // walk into a portal ring
-  const gate = portals.find(p => Math.hypot(feet.x - p.x, feet.z - p.z) < 0.55 && feet.y < 1);
-  if (gate) feet.set(gate.toX, 0, gate.toZ);
+  const gate = portals.find(p => Math.hypot(feet.x - p.x, feet.z - p.z) < 0.55 && feet.y - p.y < 1 && feet.y - p.y > -0.5);
+  if (gate) { feet.set(gate.toX, gate.toY, gate.toZ); upSpeed = 0; }
   // first person: your eyes sit low, and bob as you swing
   rig.position.set(0, 0, 0);
   rig.rotation.set(0, 0, 0);
@@ -2678,6 +3415,9 @@ function makeFriend() {
     arm.visible = false;
     return { side, paw, arm };
   });
+  showInk(root);
+  outline(root, false);
+  for (const { paw, arm } of paws) { outline(paw, false); outline(arm, false); }
   return { root, head, ring, wear, paws, goal: null, age: 0, fresh: true };
 }
 function moveFriend(id, state) {
@@ -2794,6 +3534,72 @@ netStatus('');
 
 const clock = new THREE.Clock();
 const look = new THREE.Euler(0, 0, 0, 'YXZ');
+// ---------- black outlines: a slightly bigger, inside-out copy of each shape ----------
+const ink = new THREE.MeshBasicMaterial({ color: '#000000', side: THREE.BackSide });
+ink.onBeforeCompile = shader => {
+  shader.vertexShader = 'attribute vec3 outlineNormal;\n' + shader.vertexShader.replace('#include <project_vertex>',
+    `#include <project_vertex>
+    vec3 outward = outlineNormal;
+    #ifdef USE_INSTANCING
+      outward = mat3(instanceMatrix) * outward;
+    #endif
+    float thick = clamp(-mvPosition.z * 0.0035, 0.004, 0.07);   // a bit thicker far away, so it still shows
+    mvPosition.xyz += normalize(normalMatrix * outward) * thick;
+    gl_Position = projectionMatrix * mvPosition;`);
+};
+function smoothNormals(geo) {                  // corners share one direction, so the line doesn't split
+  if (geo.attributes.outlineNormal) return;
+  const p = geo.attributes.position, n = geo.attributes.normal, sums = new Map(), keys = [];
+  for (let i = 0; i < p.count; i++) {
+    keys[i] = Math.round(p.getX(i) * 500) + ',' + Math.round(p.getY(i) * 500) + ',' + Math.round(p.getZ(i) * 500);
+    if (!sums.has(keys[i])) sums.set(keys[i], new THREE.Vector3());
+    sums.get(keys[i]).add(new THREE.Vector3().fromBufferAttribute(n, i));
+  }
+  const out = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) sums.get(keys[i]).clone().normalize().toArray(out, i * 3);
+  geo.setAttribute('outlineNormal', new THREE.BufferAttribute(out, 3));
+}
+const outlines = [];
+function outline(root, track = true) {
+  root.updateMatrixWorld(true);
+  const found = [];
+  root.traverse(m => {
+    if (!m.isMesh || m.userData.hull || m.userData.inked || !m.material.isMeshToonMaterial || m.material.transparent) return;
+    const geo = m.geometry;
+    if (/Plane|Circle|Ring/.test(geo.type) || !geo.attributes.normal) return;          // flat things have no edge to draw
+    geo.computeBoundingSphere();
+    const size = geo.boundingSphere.radius * m.matrixWorld.getMaxScaleOnAxis();
+    if (size < (m.isInstancedMesh ? 0.15 : 0.035) || size > 9) return;                 // skip specks and the ground
+    found.push(m);
+  });
+  for (const m of found) {
+    smoothNormals(m.geometry);
+    let hull;
+    if (m.isInstancedMesh) {
+      hull = new THREE.InstancedMesh(m.geometry, ink, m.count);
+      hull.instanceMatrix = m.instanceMatrix;
+      hull.frustumCulled = false;
+    } else hull = new THREE.Mesh(m.geometry, ink);
+    hull.userData.hull = true;
+    hull.raycast = () => {};
+    m.userData.inked = true;
+    m.add(hull);
+    if (track) outlines.push(hull);
+  }
+}
+let inkWait = 0;
+const inkSpot = new THREE.Vector3(), eyeSpot = new THREE.Vector3();
+function updateOutlines(dt) {                  // only draw outlines near you, to keep the game smooth
+  inkWait -= dt;
+  if (inkWait > 0) return;
+  inkWait = 0.5;
+  camera.getWorldPosition(eyeSpot);
+  for (const hull of outlines)
+    if (!hull.isInstancedMesh) hull.visible = hull.getWorldPosition(inkSpot).distanceTo(eyeSpot) < 45;
+}
+outline(scene);
+
+outlinesReady = true;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 1 / 30);
   if (renderer.xr.isPresenting && dt > 0 && camera.position.y !== 0) {
@@ -2818,12 +3624,15 @@ renderer.setAnimationLoop(() => {
   checkPortals();
   stayOnFarm();
   updateSpace(dt);
+  updateOcean(dt);
   updateBattle(dt);
   updateWardrobe();
+  updateShop(dt);
   updateMusic();
   updateFriends(dt);
   updateDuel(dt);
   updateCodeButton();
+  updateOutlines(dt);
   renderer.render(scene, camera);
 });
 </script>
