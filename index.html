@@ -8,7 +8,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="help"><b>On a PC:</b> drag the mouse to look, WASD or arrows to move, Space up, Shift down, <b>V switches between flying and walking</b> (Space jumps), F throws, H hat, G glasses, C collar, M music, click the shop screen (or 1-3 buy, 4 and 5 change page), P switches prism.<br>Open this on your Quest and press <b>Enter VR</b>.<br>Push off the ground with your paws to move. Right stick turns. A or X goes back to spawn. B or Y turns music on/off. Trigger switches Paw Prism. <b>Version 30</b> Hold grip for a Paw Prism, let go to throw.</div>
+<div id="help"><b>On a PC:</b> drag the mouse to look, WASD or arrows to move, Space up, Shift down, <b>V switches between flying and walking</b> (Space jumps), F throws, H hat, G glasses, C collar, M music, click the shop screen (or 1-3 buy, 4 and 5 change page), P switches prism.<br>Open this on your Quest and press <b>Enter VR</b>.<br>Push off the ground with your paws to move. Right stick turns. A or X goes back to spawn. B or Y turns music on/off. Trigger switches Paw Prism. <b>Version 33</b> Hold grip for a Paw Prism, let go to throw.</div>
 <style>#friends{position:fixed;left:12px;bottom:84px;background:#fffc;padding:10px 14px;border-radius:8px}#friends button,#friends input{font-size:18px;padding:6px 10px;margin:2px}#code{width:7em;text-transform:uppercase}</style>
 <div id="friends"><b>Play with a friend</b> (only people you know)<br>
 <button id="host">Host a game</button> or <input id="code" maxlength="6" placeholder="CODE" autocomplete="off"><button id="join">Join</button> <button id="leave" hidden>Leave</button> <button id="hidecode">Hide code (K)</button>
@@ -396,7 +396,7 @@ const PRISMS = {
   mega:   { name: 'Mega Prism',   bonus: 0.75, body: '#2468ff', half: '#ff2a2a', deep: '#000000', tip: '#ffffff', ink: '#ffffff', pack: 2, price: 400 },
 };
 const BONE_PRICE = 300;
-const shop = { coins: 100, silver: 0, gold: 0, galaxy: 0, mega: 0, bone: false, charm: false, boots: false, calm: false, berry: false, wizard: false, halo: false, viking: false, using: 'normal' };     // 100 coins to start you off
+const shop = { coins: 100, silver: 0, gold: 0, galaxy: 0, mega: 0, bone: false, charm: false, boots: false, calm: false, berry: false, wizard: false, halo: false, viking: false, crown: false, using: 'normal' };     // 100 coins to start you off
 try { Object.assign(shop, JSON.parse(localStorage.getItem('pupshop'))); } catch {}
 function saveShop() { try { localStorage.setItem('pupshop', JSON.stringify(shop)); } catch {} }
 function earn(amount) {
@@ -421,7 +421,7 @@ function drawSign() {
   g.fillStyle = '#fff8e7'; g.fillRect(0, 0, 1024, 512);
   g.fillStyle = '#222'; g.textAlign = 'center';
   g.font = 'bold 70px sans-serif'; g.fillText('Creatures caught', 512, 100);
-  g.font = '34px sans-serif'; g.fillText('v30', 960, 40);
+  g.font = '34px sans-serif'; g.fillText('v33', 960, 40);
   g.fillText('Coins: ' + shop.coins, 110, 40);
   g.font = '48px sans-serif';
   g.font = '21px sans-serif';
@@ -1143,7 +1143,7 @@ function slither(dt) {
 
 // ---------- smooth, textured skin for the animals ----------
 // painted-on textures (light gray, so each animal keeps its own colors)
-function coat(paint) {
+function coat(paint, fade = 0.7) {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
   const g = c.getContext('2d');
@@ -1153,7 +1153,7 @@ function coat(paint) {
   const shade = (low, high) => { const v = low + r() * (high - low) | 0; return `rgb(${v},${v},${v})`; };
   const wrap = (x, y, draw) => { for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) draw(x + dx, y + dy); };   // no seams
   paint(g, r, shade, wrap);
-  g.fillStyle = 'rgba(214, 214, 214, 0.7)'; g.fillRect(0, 0, 256, 256);       // fade the pattern for a cleaner cartoon look
+  g.fillStyle = `rgba(214, 214, 214, ${fade})`; g.fillRect(0, 0, 256, 256);       // fade the pattern for a cleaner cartoon look
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -1217,20 +1217,28 @@ const COATS = {
       }
   }),
 };
+COATS.armor = coat((g, r, shade, wrap) => {          // big bold scales for the boss
+  for (let col = 8; col >= -1; col--)
+    for (let row = -1; row <= 8; row++) {
+      const x = col * 32, y = row * 32 + (col % 2 ? 16 : 0);
+      for (const [size, color] of [[23, '#555555'], [19, '#bbbbbb'], [13, '#e4e4e4'], [6, '#ffffff']]) { g.fillStyle = color; dot(g, x, y, size); }
+    }
+}, 0.15);
 const COAT_OF = { Clovermoo: 'fur', Woolzap: 'wool', Emberoink: 'hide', Frostcluck: 'feathers', Lunox: 'fur', Razorok: 'rock', Voidra: 'scales',
   Cratortle: 'rock', Glimmoth: 'fur', Dustail: 'fur', Scorpyre: 'hide', Jellume: 'hide', Crystag: 'scales',
   Pinecub: 'fur', Ripplet: 'fur', Pebblehorn: 'wool', Hootleaf: 'feathers',
   Bubblin: 'scales', Shellby: 'rock', Finnip: 'scales', Coralope: 'hide', Clampurr: 'rock', Octopip: 'hide', Glowray: 'hide',
-  Voltail: 'scales', Anglurk: 'hide', Krakaboo: 'hide', Abyssail: 'hide', Tidewyrm: 'scales' };
+  Voltail: 'scales', Anglurk: 'hide', Krakaboo: 'hide', Abyssail: 'hide', Tidewyrm: 'scales', Zyragor: 'armor' };
 // wraps a texture around any shape, from three sides, so there are no stretched spots or seams
-function coated(texture, settings) {
+function coated(texture, settings, density = 3.2) {
   const material = toonMat(settings);
   material.onBeforeCompile = shader => {
     shader.uniforms.coatMap = { value: texture };
-    shader.vertexShader = 'varying vec3 coatAt;\nvarying vec3 coatFacing;\n' + shader.vertexShader.replace('#include <begin_vertex>',
+    shader.uniforms.coatSize = { value: density };
+    shader.vertexShader = 'uniform float coatSize;\nvarying vec3 coatAt;\nvarying vec3 coatFacing;\n' + shader.vertexShader.replace('#include <begin_vertex>',
       `#include <begin_vertex>
       vec3 grown = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));
-      coatAt = position * grown * 3.2;
+      coatAt = position * grown * coatSize;
       coatFacing = normal / grown;`);
     shader.fragmentShader = 'uniform sampler2D coatMap;\nvarying vec3 coatAt;\nvarying vec3 coatFacing;\n' + shader.fragmentShader.replace('#include <map_fragment>',
       `vec3 sides = pow(abs(normalize(coatFacing)), vec3(4.0));
@@ -1312,10 +1320,11 @@ function melt(parts) {
 }
 function skin(model, name) {
   const texture = COATS[COAT_OF[name]];
+  const density = name === 'Zyragor' ? 0.7 : 3.2;           // the boss is huge, so its scales are too
   const glows = m => m.material.emissive.getHex() !== 0;
   const balls = model.children.filter(m => m.isMesh && m.geometry === geometry.s && !glows(m) && Math.min(m.scale.x, m.scale.y, m.scale.z) >= 0.075);
   if (balls.length > 1) {
-    const body = new THREE.Mesh(melt(balls), coated(texture, { vertexColors: true }));
+    const body = new THREE.Mesh(melt(balls), coated(texture, { vertexColors: true }, density));
     model.remove(...balls);
     model.add(body);
   }
@@ -1324,7 +1333,7 @@ function skin(model, name) {
     if (!m.isMesh || (m.geometry !== geometry.s && m.geometry !== geometry.k) || glows(m)) return;
     const hex = m.material.userData.paint || m.material.color.getHexString();
     if (hex === '222222' || (hex === 'ffffff' && m.scale.z < 0.06)) return;      // leave the eyes shiny and clean
-    if (!shared.has(hex)) shared.set(hex, coated(texture, { color: m.material.color }));
+    if (!shared.has(hex)) shared.set(hex, coated(texture, { color: m.material.color }, density));
     m.material = shared.get(hex);
   });
 }
@@ -1463,7 +1472,10 @@ hats.push(
   ['Halo', item([new THREE.TorusGeometry(0.13, 0.022, 10, 32), '#ffd21a', 0, 1.93, 0, Math.PI / 2])],
   ['Viking helmet', item([new THREE.SphereGeometry(0.15, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), '#9aa3ad', 0, 1.71, 0],
     [tube(0.155, 0.155, 0.035), '#8b5a2b', 0, 1.72, 0], [cone(0.045, 0.17), '#f5ecd2', -0.16, 1.85, 0], [cone(0.045, 0.17), '#f5ecd2', 0.16, 1.85, 0])]);
-const HAT_SHOP = { 'Wizard hat': 'wizard', Halo: 'halo', 'Viking helmet': 'viking' };    // these come from the shop
+hats.push(['Boss crown', item([tube(0.14, 0.14, 0.07), '#ffcb3d', 0, 1.73, 0], [cone(0.04, 0.13), '#ffcb3d', -0.1, 1.82, 0],
+  [cone(0.04, 0.16), '#ffcb3d', 0, 1.83, 0.09], [cone(0.04, 0.13), '#ffcb3d', 0.1, 1.82, 0], [cone(0.04, 0.13), '#ffcb3d', 0, 1.82, -0.1],
+  [ball(0.035), '#4dfff0', 0, 1.74, 0.14])]);
+const HAT_SHOP = { 'Wizard hat': 'wizard', Halo: 'halo', 'Viking helmet': 'viking', 'Boss crown': 'crown' };    // these come from the shop
 const ring = () => new THREE.TorusGeometry(0.068, 0.012, 10, 32);
 const lens = () => new THREE.CircleGeometry(0.064, 32);
 const shades = color => item(
@@ -1824,6 +1836,7 @@ const FX = {                        // shape, color, how many, size
   'Claw Pinch':   ['fang', '#d8485a', 18, 0.12], 'Fire Sting':     ['flame', '#ff7a1f', 38, 0.13],
   'Zap Tentacle': ['spark', '#7ff6ff', 24, 0.1], 'Nova Pulse':     ['ring', '#ff8ad8', 32, 0.25],
   'Antler Jab':   ['fang', '#b9f3ff', 22, 0.12], 'Crystal Charge': ['rock', '#7ff6ff', 40, 0.14],
+  'Zyra Slam': ['rock', '#8a3cff', 40, 0.2],
   'Paw Swat':  ['fang', '#d9b48a', 16, 0.11], 'Pine Charge': ['leaf', '#2f7d3a', 32, 0.12],
   'Tail Slap': ['ball', '#4f8fb8', 18, 0.09], 'River Rush':  ['ring', '#4da6e8', 24, 0.2],
   'Head Butt': ['rock', '#d8d2c4', 16, 0.11], 'Rock Slide':  ['rock', '#8b8f99', 34, 0.14],
@@ -2422,7 +2435,7 @@ const worlds = PLANETS.map((planet, n) => {
   group.add(wide);
   for (let i = 0; i < 16; i++) {
     const x = (scatter(n * 90 + i) - 0.5) * 44, z = (scatter(n * 90 + i + 50) - 0.5) * 40;
-    if (Math.abs(x) > 4 || z < -6) boulder(group, x, planet.z + z, 0.6 + scatter(i + n) * 1.3, n === 2 ? '#6b4a9c' : planet.rock);
+    if ((Math.abs(x) > 4 || z < -6) && !(n === 2 && Math.hypot(x, z - 14) < 11.5)) boulder(group, x, planet.z + z, 0.6 + scatter(i + n) * 1.3, n === 2 ? '#6b4a9c' : planet.rock);
   }
   for (let i = 0; i < 40; i++) {                        // a ring of jagged cliffs
     const a = i / 40 * Math.PI * 2, far = 38 + scatter(n * 40 + i) * 10, h = 5 + scatter(n * 40 + i + 5) * 11;
@@ -2449,7 +2462,7 @@ prop(worlds[1], new THREE.SphereGeometry(3, 20, 14), '#fff1d0', -35, 40, 1200 - 
 stars(worlds[2], 1600);
 for (let i = 0; i < 46; i++) {
   const x = (scatter(i + 900) - 0.5) * 48, z = (scatter(i + 960) - 0.5) * 48, h = 0.7 + scatter(i + 990) * 2.6;
-  if (Math.abs(x) < 4 && z > -8) continue;
+  if ((Math.abs(x) < 4 && z > -8) || Math.hypot(x, z - 14) < 11.5) continue;
   const color = ['#36f0d0', '#ff5ad8', '#b9ff4a'][i % 3];
   const gem = prop(worlds[2], new THREE.OctahedronGeometry(0.5), color, x, h * 0.42, 1600 + z);
   gem.scale.set(0.6, h, 0.6);
@@ -3367,6 +3380,8 @@ function wire(link, code) {
   link.on('data', data => {
     if (!links.includes(link)) return;
     if (data?.t === 'bye') { if (!hosting && typeof data.id === 'string') removeFriend(data.id); return; }
+    if (data?.t === 'bosshit') { if (hosting) damageBoss(data.d); return; }
+    if (data?.t === 'boss') { if (!hosting) readBoss(data); return; }
     if (data?.t === 'act') { if (hosting) referee(link.peer, data); return; }
     if (data?.t === 'duel') { if (!hosting) duel = readDuel(data) || duel; return; }
     const state = readState(data);
@@ -3388,7 +3403,8 @@ const numbers = (list, length) => Array.isArray(list) && list.length === length 
 function readState(data) {
   if (!data || data.t !== 's' || !numbers(data.h, 7) || !numbers(data.o, 3)) return null;
   const paw = p => numbers(p, 7) ? p : null;
-  return { t: 's', h: data.h, l: paw(data.l), r: paw(data.r), o: data.o.map((n, i) => Math.abs(Math.trunc(n)) % racks[i].length) };
+  return { t: 's', h: data.h, l: paw(data.l), r: paw(data.r), o: data.o.map((n, i) => Math.abs(Math.trunc(n)) % racks[i].length),
+    c: typeof data.c === 'string' && Object.hasOwn(TEAM, data.c) ? data.c : null };
 }
 function makeFriend() {
   const root = new THREE.Group(), head = new THREE.Group(), face = new THREE.Group();
@@ -3428,6 +3444,7 @@ function moveFriend(id, state) {
     netStatus(netNote);
   }
   friend.goal = state;
+  friendChamp(friend, state);
   friend.age = 0;
   [0, 1].forEach(i => friend.wear[i].forEach((g, n) => { if (g) g.visible = n === state.o[i]; }));
   friend.ring.material.color.set(colors[state.o[2]][1]);
@@ -3436,6 +3453,7 @@ function removeFriend(id) {
   const f = friends.get(id);
   if (!f) return;
   scene.remove(f.root);
+  if (f.champ) scene.remove(f.champ);
   for (const p of f.paws) { scene.remove(p.paw, p.arm); p.arm.geometry.dispose(); }
   friends.delete(id);
   netStatus(netNote);
@@ -3449,7 +3467,7 @@ function myState() {
     const i = hands.findIndex((h, i) => (h.side || (i ? 1 : -1)) === side);
     return renderer.xr.isPresenting && i >= 0 && hands[i].grip.visible ? pack(hands[i].grip) : null;
   };
-  return { t: 's', h: pack(camera), l: paw(-1), r: paw(1), o: [...outfit] };
+  return { t: 's', h: pack(camera), l: paw(-1), r: paw(1), o: [...outfit], c: champ.stage === 'fight' ? champ.name : null };
 }
 function updateFriends(dt) {
   sendWait -= dt;
@@ -3531,6 +3549,366 @@ showCode();
 for (const type of ['keydown', 'pointerdown'])      // typing a code shouldn't move your dog
   ui('friends')?.addEventListener(type, e => e.stopPropagation());
 netStatus('');
+
+// ---------- ZYRAGOR: the giant boss on Zyrax (fight it together) ----------
+const BOSS_Z = 1618, BOSS_PRIZE = 200, LAIR_Z = 1614, LAIR_R = 9.7, CHAMP_Z = 1611.5;
+const zy = { state: 'sleep', hp: 600, max: 600, wait: 0 };
+
+const giant = new THREE.Group(), giantArms = [];
+giant.position.set(0, 0, BOSS_Z);
+giant.rotation.y = Math.PI;                         // faces the lair's entrance
+worlds[2].add(giant);
+{
+  const body = new THREE.Group();
+  body.scale.setScalar(4.3);
+  giant.add(body);
+  for (const e of [-1, 1]) {
+    part(body, 's', [e * 0.22, 0.2, 0], [0.3, 0.42, 0.34], '#35145e');          // legs and feet
+    part(body, 's', [e * 0.23, 0.06, 0.1], [0.34, 0.14, 0.42], '#24093f');
+    const arm = new THREE.Group();
+    arm.position.set(e * 0.43, 0.83, 0);
+    part(arm, 's', [e * 0.1, -0.14, 0], [0.24, 0.42, 0.26], '#4a1d82');
+    part(arm, 's', [e * 0.16, -0.42, 0.06], [0.32, 0.3, 0.32], '#35145e');      // big fists
+    for (const x of [-0.08, 0.02, 0.12]) part(arm, 'k', [e * 0.16 + x, -0.45, 0.23], [0.07, 0.14, 0.07], '#2fd6b8', [90, 0, 0]);
+    part(arm, 'k', [e * 0.02, 0.14, 0], [0.16, 0.36, 0.16], '#2fd6b8', [0, 0, -e * 30]);   // shoulder spikes
+    body.add(arm);
+    giantArms.push(arm);
+    part(body, 'k', [e * 0.2, 1.38, 0], [0.13, 0.42, 0.13], '#ffcb3d', [0, 0, -e * 35]);    // horns
+  }
+  part(body, 's', [0, 0.63, 0], [0.8, 0.72, 0.6], '#5a249c');
+  part(body, 's', [0, 1.11, 0.03], [0.52, 0.44, 0.46], '#6a2eb4');
+  for (const [x, y] of [[-0.13, 1.15], [0.13, 1.15], [-0.07, 1.24], [0.07, 1.24]]) glow(body, [x, y, 0.235], [0.08, 0.055, 0.05], '#ff2e4d');
+  part(body, 's', [0, 0.99, 0.22], [0.24, 0.09, 0.07], '#16002a');
+  for (const x of [-0.08, -0.027, 0.027, 0.08]) part(body, 'k', [x, 0.99, 0.265], [0.035, 0.075, 0.03], '#ffffff', [180, 0, 0]);
+  glow(body, [0, 0.66, 0.3], [0.2, 0.23, 0.1], '#4dfff0');                       // the core: its weak spot
+  for (const [y, z] of [[0.95, -0.28], [0.72, -0.33], [0.49, -0.3]]) part(body, 'k', [0, y, z], [0.13, 0.34, 0.13], '#2fd6b8', [-60, 0, 0]);
+  for (const piece of [body, ...giantArms]) skin(piece, 'Zyragor');     // smooth, scaly skin
+}
+const shield = new THREE.Mesh(new THREE.SphereGeometry(3, 28, 18, Math.PI / 2 - 1.6, 3.2, 0.35, 2.2),
+  new THREE.MeshBasicMaterial({ color: '#59d8ff', transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }));
+shield.add(new THREE.Mesh(shield.geometry, new THREE.MeshBasicMaterial({ color: '#d6f8ff', wireframe: true, transparent: true, opacity: 0.35, depthWrite: false })));
+shield.position.y = 2.6;
+shield.visible = false;
+giant.add(shield);
+const giantWall = block(0, 2.2, BOSS_Z, 2.4, 4.4, 1.8, 0x9a9a9a);     // you can't walk through it
+giantWall.visible = false;
+const giantBox = solids.at(-1), giantHome = giantBox.clone(), nowhere = giantBox.clone().translate(new THREE.Vector3(0, -500, 0));
+
+// health bar: a big one over its head and a small one in front of your eyes
+const barCanvas = document.createElement('canvas');
+barCanvas.width = 512; barCanvas.height = 140;
+const barTexture = new THREE.CanvasTexture(barCanvas);
+barTexture.colorSpace = THREE.SRGBColorSpace;
+const barSprite = (w, parent) => {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: barTexture, transparent: true, depthTest: false, fog: false }));
+  s.scale.set(w, w * 140 / 512, 1);
+  s.renderOrder = 999;
+  parent.add(s);
+  return s;
+};
+const bigBar = barSprite(6, worlds[2]);
+bigBar.position.set(0, 7.6, BOSS_Z);
+let barShown = '';
+function drawBar() {
+  const note = zy.state === 'dead' ? 'DEFEATED! Back in ' + Math.ceil(zy.wait) + 's' : champ.stage === 'fight' ? 'FIGHT!' : 'Pick a creature to fight him';
+  const key = [Math.ceil(zy.hp), zy.max, zy.state, note].join('|');
+  if (key === barShown) return;
+  barShown = key;
+  const g = barCanvas.getContext('2d');
+  g.fillStyle = '#160a2c'; g.fillRect(0, 0, 512, 140);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = 'bold 34px sans-serif'; g.fillStyle = '#ffffff';
+  g.fillText('ZYRAGOR   ' + Math.max(0, Math.ceil(zy.hp)) + ' / ' + zy.max, 256, 28, 490);
+  g.fillStyle = '#4a2030'; g.fillRect(16, 52, 480, 36);
+  g.fillStyle = zy.hp < zy.max / 2 ? '#ff8a1f' : '#ff2e4d';
+  g.fillRect(16, 52, 480 * Math.max(0, zy.hp / zy.max), 36);
+  g.font = 'bold 34px sans-serif'; g.fillStyle = '#ffd84d';
+  g.fillText(note, 256, 116, 490);
+  barTexture.needsUpdate = true;
+}
+
+// his lair: a ring of tall spikes with one way in
+{
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(LAIR_R, 64), toonMat({ color: '#24103f' }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(0, 0.012, LAIR_Z);
+  const rim = new THREE.Mesh(new THREE.RingGeometry(LAIR_R - 0.6, LAIR_R - 0.3, 64), new THREE.MeshBasicMaterial({ color: '#ff5ad8' }));
+  rim.rotation.x = -Math.PI / 2;
+  rim.position.set(0, 0.02, LAIR_Z);
+  worlds[2].add(floor, rim);
+  const spike = (x, z, h, color, tip) => {
+    const rock = new THREE.Mesh(new THREE.ConeGeometry(1.25, h, 6), toonMat({ color }));
+    rock.position.set(x, h / 2, z);
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.28), toonMat({ color: tip, emissive: tip, emissiveIntensity: 0.5 }));
+    gem.position.set(x, h + 0.2, z);
+    worlds[2].add(rock, gem);
+    block(x, 1.5, z, 1.9, 3, 1.9, color).visible = false;          // solid, so you can't walk through
+  };
+  for (let i = 0; i < 26; i++) {
+    const a = i / 26 * Math.PI * 2;
+    if (Math.abs(a - Math.PI) < 0.33) continue;                     // the doorway
+    spike(Math.sin(a) * LAIR_R, LAIR_Z + Math.cos(a) * LAIR_R, 3.2 + (i % 3), '#3d2470', i % 2 ? '#36f0d0' : '#ff5ad8');
+  }
+  for (const e of [-1, 1]) spike(e * 3.3, LAIR_Z - 9.2, 6, '#5a249c', '#ffcb3d');    // gate posts
+  const sign = words("ZYRAGOR'S LAIR", '#ff5ad8');
+  sign.visible = true;
+  sign.scale.set(5.6, 1.75, 1);
+  sign.position.set(0, 5, LAIR_Z - 9.2);
+  worlds[2].add(sign);
+}
+const inLair = (x, z) => Math.hypot(x, z - LAIR_Z) < LAIR_R;
+
+// the stand where you pick your creature (same idea as the gym)
+function lairBoard(w, h, x, y, z, turn) {
+  const write = board(w, h, x, y, z), mesh = scene.children.at(-1);
+  mesh.rotation.y = turn;
+  worlds[2].add(mesh);
+  return write;
+}
+const lairScreen = lairBoard(3.2, 1.6, 3.3, 2.2, 1613, Math.atan2(-3.3, -5.5));
+const lairTexts = [];
+const lairButtons = MOVES.map(([, color], i) => {
+  const x = (1 - i) * 0.6;                                 // button 1 is on your left
+  worlds[2].add(shape(new THREE.CylinderGeometry(0.19, 0.19, 0.1, 28), color, x, 0.3, 1609),
+    shape(new THREE.CylinderGeometry(0.05, 0.07, 0.26, 12), '#555555', x, 0.13, 1609));
+  lairTexts.push(lairBoard(0.55, 0.14, x, 0.52, 1609.14, Math.PI));
+  return new THREE.Vector3(x, 0.37, 1609);
+});
+
+const champ = { stage: 'pick', name: null, model: null, x: 0, hp: 0, heals: 0, turn: 0, wait: 0, lunge: 0, strike: 0,
+  picked: 0, news: '', shown: '', armed: true, tired: new Set(), kept: {} };
+const bossFight = { joined: false, was: 'sleep', send: 0, quiet: 0, raise: 0 };
+const readyTeam = () => myTeam().filter(name => !champ.tired.has(name));
+const shielded = () => champ.stage === 'fight' && champ.turn % 4 === 3;        // every 4th turn he blocks
+function copyOf(name, x) {                              // a copy of your creature to stand in the lair
+  const wild = creatures.find(c => c.name === name);
+  const model = wild.group.clone();
+  worlds[2].add(model);
+  model.visible = true;
+  showInk(model);
+  model.position.set(x, 0, CHAMP_Z);
+  model.rotation.set(0, 0, 0);                          // faces the boss
+  model.scale.setScalar(1.4);
+  return model;
+}
+function removeChamp() {
+  if (ko && ko.model === champ.model) ko = null;
+  if (champ.model) worlds[2].remove(champ.model);
+  champ.model = null;
+}
+function friendChamp(friend, state) {                   // your friend's creature
+  if (friend.champName === state.c) return;
+  if (friend.champ) worlds[2].remove(friend.champ);
+  friend.champName = state.c;
+  friend.champ = state.c ? copyOf(state.c, Math.max(-4, Math.min(4, state.h[0])) - 1.8) : null;
+}
+
+const bossReferee = () => !(peer && !hosting && links.length);    // alone, or the host: you keep its health
+function bossSound(n, length, type = 'sawtooth') {
+  if (audio && audio.state === 'running') note(n, audio.currentTime, length, type, 0.2);
+}
+function damageBoss(amount) {                      // only the referee changes its health
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 160 || zy.state === 'dead') return;
+  if (zy.state === 'sleep') wakeBoss();
+  zy.hp = Math.max(0, zy.hp - amount);
+  bossFight.quiet = 0;
+  if (zy.hp === 0) { zy.state = 'dead'; zy.wait = 60; }
+  bossFight.send = 0;
+}
+function wakeBoss() {
+  zy.state = 'fight';
+  zy.max = zy.hp = 600 + 360 * friends.size;        // tougher when more friends are playing
+  bossFight.quiet = 0;
+}
+function hurtBoss(amount) {                        // your creature hit him
+  bossFight.joined = true;
+  giant.userData.squash = 1;
+  bossSound(40, 0.2, 'square');
+  if (bossReferee()) damageBoss(amount);
+  else for (const link of links) if (link.open) link.send({ t: 'bosshit', d: amount });
+}
+function readBoss(data) {                          // what the host says about the boss
+  const { state, hp, max, wait } = data;
+  if (!['sleep', 'fight', 'dead'].includes(state) || !numbers([hp, max, wait], 3) || max <= 0) return;
+  Object.assign(zy, { state, hp, max, wait });
+}
+
+function bossPress(i) {
+  if (champ.wait > 0 || (ko && ko.model === champ.model) || zy.state === 'dead') return;
+  const team = readyTeam();
+  if (champ.stage !== 'fight' && !team.length) return;
+  if (champ.stage === 'pick') {
+    champ.news = '';
+    if (i === 1) champ.stage = 'confirm';
+    else champ.picked = (champ.picked + (i ? 1 : team.length - 1)) % team.length;
+    return;
+  }
+  if (champ.stage === 'confirm') {
+    if (i === 0) champ.stage = 'pick';
+    if (i !== 1) return;
+    const name = team[champ.picked % team.length];
+    removeChamp();
+    Object.assign(champ, { stage: 'fight', name, turn: 0, hp: champ.kept[name]?.hp ?? TEAM[name].hp,
+      heals: champ.kept[name]?.heals ?? (shop.berry ? 3 : 2), news: 'Go, ' + name + '!' });
+    champ.model = copyOf(name, champ.x = Math.max(-4, Math.min(4, playerSpot().x)) - 1.8);
+    bossSound(36, 0.7);
+    return;
+  }
+  const me = TEAM[champ.name], move = me.moves[i];
+  const from = new THREE.Vector3(champ.x, 0.6, CHAMP_Z), to = new THREE.Vector3(0, 2.8, BOSS_Z - 1.6);
+  if (move.heal) {
+    if (!champ.heals) { champ.news = move.name + ' is used up!'; return; }
+    champ.heals--;
+    const gained = Math.min(me.hp - champ.hp, move.heal);
+    champ.hp += gained;
+    burst('heal', from, from.clone().setY(1.6));
+    champ.news = move.name + ' healed ' + gained + '.';
+  } else {
+    const [low, high, chance] = move.hit, block = shielded(), landed = Math.random() < chance;
+    champ.strike = 0.4;
+    burst(move.name, from, to, !landed && !block);
+    if (block) { champ.news = 'BLOCKED by his shield!'; bossSound(84, 0.25, 'square'); }
+    else if (!landed) champ.news = move.name + ' missed!';
+    else { const d = roll(low, high); champ.news = move.name + ' did ' + d + '!'; hurtBoss(d); }
+  }
+  champ.turn++;
+  champ.wait = 1.4;
+}
+function bossStrikes() {                                // his turn
+  const big = champ.turn % 3 === 0, d = roll(...(big ? [50, 65] : [30, 45]));
+  champ.hp = Math.max(0, champ.hp - d);
+  bossFight.raise = 0.7;
+  burst('Zyra Slam', new THREE.Vector3(0, 3.4, BOSS_Z - 1.6), new THREE.Vector3(champ.x, 0.5, CHAMP_Z));
+  bossSound(big ? 28 : 33, 0.5);
+  champ.news = (big ? 'BIG SLAM hit for ' : 'Zyragor hit for ') + d + '!';
+  if (champ.hp > 0) return;
+  champ.tired.add(champ.name);
+  champ.news = champ.name + ' is knocked out! Pick another';
+  knockOut(champ.model, 1.4, () => { removeChamp(); champ.stage = 'pick'; champ.picked = 0; });
+}
+addEventListener('keydown', e => {
+  const move = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code);
+  if (move < 0 || e.repeat || !worlds[2].visible) return;
+  const me = playerSpot();
+  if (inLair(me.x, me.z)) bossPress(move);
+});
+function playerSpot() {
+  const onFoot = walking && !renderer.xr.isPresenting;
+  const head = camera.getWorldPosition(new THREE.Vector3());
+  return onFoot ? { x: feet.x, z: feet.z } : { x: head.x, z: head.z };
+}
+function drawStand() {
+  const team = readyTeam(), name = champ.stage === 'fight' ? champ.name : team[champ.picked % (team.length || 1)];
+  const moves = name ? TEAM[name].moves.map(m => m.name).join(' / ') : '';
+  let lines, labels;
+  if (zy.state === 'dead') { lines = ['YOU BEAT ZYRAGOR!', champ.news || 'He will be back soon']; labels = ['-', '-', '-']; }
+  else if (champ.stage === 'fight') {
+    lines = [champ.news, 'Zyragor HP: ' + Math.ceil(zy.hp), name + ' HP: ' + champ.hp,
+      shielded() ? 'SHIELD UP! Attacks get blocked. Heal!' : moves];
+    labels = TEAM[name].moves.map((m, n) => (n + 1) + ': ' + m.name);
+  } else if (!name) {
+    lines = [champ.news || 'ZYRAGOR', myTeam().length ? 'All your creatures are tired' : 'Catch a creature first!', myTeam().length ? 'Wait a minute, or catch more' : 'Then come back'];
+    labels = ['-', '-', '-'];
+  } else if (champ.stage === 'confirm') {
+    lines = ['Attack Zyragor with', name + '?', '1: No     2: YES!']; labels = ['1: No', '2: YES!', '-'];
+  } else {
+    lines = [champ.news || 'CHOOSE YOUR FIGHTER', name + ' (HP ' + (champ.kept[name]?.hp ?? TEAM[name].hp) + ')', moves, team.length + ' ready to fight'];
+    labels = ['1: Back', '2: Choose', '3: Next'];
+  }
+  const key = lines.join('|') + labels.join('|');
+  if (key === champ.shown) return;
+  champ.shown = key;
+  lairScreen(lines);
+  labels.forEach((text, i) => lairTexts[i]([text], MOVES[i][1]));
+}
+
+function updateBoss(dt) {
+  const me = playerSpot(), here = worlds[2].visible, inside = here && inLair(me.x, me.z);
+  if (bossReferee()) {
+    if (zy.state === 'dead') { zy.wait -= dt; if (zy.wait <= 0) { zy.state = 'sleep'; zy.hp = zy.max = 600; } }
+    else if (zy.state === 'fight' && (bossFight.quiet += dt) > 60) { zy.state = 'sleep'; zy.hp = zy.max; }   // nobody's hitting: he heals
+    bossFight.send -= dt;
+    if (bossFight.send <= 0 && links.length) {
+      bossFight.send = 0.2;
+      for (const link of links) if (link.open) link.send({ t: 'boss', ...zy });
+    }
+  }
+  if (zy.state !== bossFight.was) {
+    if (zy.state === 'dead' && bossFight.joined) {    // you won!
+      const got = earn(BOSS_PRIZE), first = !shop.crown;
+      shop.crown = true;
+      if (first) {
+        outfit[0] = hats.findIndex(([name]) => name === 'Boss crown');
+        try { localStorage.setItem('pupoutfit', JSON.stringify(outfit)); } catch {}
+        dress();
+      }
+      saveShop(); drawShop(); drawSign();
+      champ.news = 'YOU WIN! +' + got + ' coins' + (first ? ' and a crown' : '');
+      captureSound();
+    }
+    if (zy.state !== 'fight') {                        // a new fight: everyone's rested
+      removeChamp();
+      champ.stage = 'pick'; champ.wait = 0; champ.tired.clear(); champ.kept = {};
+      if (zy.state === 'sleep') champ.news = '';
+      bossFight.joined = false;
+    }
+    bossFight.was = zy.state;
+  }
+  // walked out of the lair: your creature comes with you, still hurt
+  if (!inside && champ.stage !== 'pick') {
+    if (champ.stage === 'fight' && champ.hp > 0) champ.kept[champ.name] = { hp: champ.hp, heals: champ.heals };
+    removeChamp();
+    champ.stage = 'pick'; champ.wait = 0; champ.news = '';
+  }
+  if (renderer.xr.isPresenting && here) {             // tap a button with your paw
+    rig.updateMatrixWorld(true);
+    let near = -1;
+    for (const hand of hands) {
+      if (!hand.grip.visible) continue;
+      const p = hand.grip.position.clone().applyMatrix4(rig.matrixWorld);
+      lairButtons.forEach((b, i) => { if (p.distanceTo(b) < 0.22) near = i; });
+    }
+    if (near >= 0 && champ.armed) bossPress(near);
+    champ.armed = near < 0;
+  }
+  if (champ.wait > 0 && (champ.wait -= dt) <= 0 && champ.stage === 'fight' && zy.state !== 'dead') bossStrikes();
+  champ.strike = Math.max(0, champ.strike - dt);
+  bossFight.raise = Math.max(0, bossFight.raise - dt);
+  if (champ.model && !(ko && ko.model === champ.model)) {
+    champ.model.position.z = CHAMP_Z + Math.sin(champ.strike / 0.4 * Math.PI) * 1.2;
+    const weak = champ.hp <= TEAM[champ.name].hp * 0.5;
+    champ.model.scale.set(weak ? 1.6 : 1.4, weak ? 0.85 : 1.4, 1.4);
+    if (champ.name === 'Vinewiggle') { champ.model.children[0].geometry = snakeBody.geometry; syncInk(champ.model.children[0]); }
+  }
+  for (const c of creatures) {                        // wild creatures stay out of the lair
+    const x = c.group.position.x, z = c.group.position.z - LAIR_Z, d = Math.hypot(x, z);
+    if (d < LAIR_R + 1.6) {
+      c.group.position.x = x / d * (LAIR_R + 1.6);
+      c.group.position.z = LAIR_Z + z / d * (LAIR_R + 1.6);
+      c.heading = Math.atan2(x, z);
+    }
+  }
+
+  // the boss stomps around, squashes when hit, and falls over backwards when beaten
+  const dead = zy.state === 'dead', u = giant.userData;
+  u.fall = dead ? Math.min(1, (u.fall || 0) + dt * 0.5) : 0;
+  u.time = (u.time || 0) + dt;
+  u.squash = Math.max(0, (u.squash || 0) - dt * 5);
+  giant.visible = u.fall < 1;
+  giant.rotation.x = u.fall * u.fall * Math.PI / 2;
+  giant.scale.set(1 + u.squash * 0.06, 1 - u.squash * 0.07 + (dead ? 0 : Math.sin(u.time * 1.6) * 0.015), 1 + u.squash * 0.06);
+  const guard = shielded() && champ.wait <= 0 && !dead;
+  shield.visible = guard;
+  if (guard) shield.material.opacity = 0.22 + 0.1 * Math.abs(Math.sin(u.time * 5));
+  giantArms.forEach((arm, i) => {
+    const e = i ? 1 : -1;
+    arm.rotation.x = guard ? -1.45 : 0;                  // fists up in front to block
+    arm.rotation.z = guard ? -e * 0.6 : e * ((bossFight.raise ? 1.9 : 0) + Math.sin(u.time * 1.6) * 0.07);
+  });
+  giantBox.copy(dead ? nowhere : giantHome);
+  bigBar.visible = here && u.fall < 1;
+  if (here) { drawBar(); drawStand(); }
+}
 
 const clock = new THREE.Clock();
 const look = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -3625,6 +4003,7 @@ renderer.setAnimationLoop(() => {
   stayOnFarm();
   updateSpace(dt);
   updateOcean(dt);
+  updateBoss(dt);
   updateBattle(dt);
   updateWardrobe();
   updateShop(dt);
