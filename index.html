@@ -8,7 +8,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="help"><b>On a PC:</b> drag the mouse to look, WASD or arrows to move, Space up, Shift down, <b>V switches between flying and walking</b> (Space jumps), F throws, H hat, G glasses, C collar, M music, N mic, click the shop screen (or 1-3 buy, 4 and 5 change page), P switches prism.<br>Open this on your Quest and press <b>Enter VR</b>.<br>Push off the ground with your paws to move. Right stick turns. A or X goes back to spawn. B or Y turns music on/off. Trigger switches Paw Prism. <b>Version 0.41</b> Mics: the computer, or click the left stick. All portals are in the Portal Hut behind you, and the computer there hosts or joins games. Touch a berry bush to search it (PC: R). Pick a buddy at the Buddy Station. Touch it to feed it, touch a wild creature (or click a stick) to fight. PC: B fight, T treat. Hold grip for a Paw Prism, let go to throw.</div>
+<div id="help"><b>On a PC:</b> drag the mouse to look, WASD or arrows to move, Space up, Shift down, <b>V switches between flying and walking</b> (Space jumps), F throws, H hat, G glasses, C collar, M music, N mic, click the shop screen (or 1-3 buy, 4 and 5 change page), P switches prism.<br>Open this on your Quest and press <b>Enter VR</b>.<br>Push off the ground with your paws to move. Right stick turns. A or X goes back to spawn. B or Y turns music on/off. Trigger switches Paw Prism. <b>Version 0.44</b> Owner: tap ★ on the computer to give friends a Moderator badge. New rounder creatures. Style Shop: through the big doorway in the yard. Quests on the yard board give Paw Coins. Mics: the computer, or click the left stick. All portals are in the Portal Hut behind you, and the computer there hosts or joins games. Touch a berry bush to search it (PC: R). Pick a buddy at the Buddy Station. Touch it to feed it, touch a wild creature (or click a stick) to fight. PC: B fight, T treat. Hold grip for a Paw Prism, let go to throw.</div>
 <style>#friends{position:fixed;left:12px;bottom:84px;background:#fffc;padding:10px 14px;border-radius:8px}#friends button,#friends input{font-size:18px;padding:6px 10px;margin:2px}#code{width:7em;text-transform:uppercase}</style>
 <div id="friends"><b>Play with a friend</b> (only people you know)<br>
 <button id="host">Host a game</button> or <input id="code" maxlength="6" placeholder="CODE" autocomplete="off"><button id="join">Join</button> <button id="mic">Mic: off</button> <button id="leave" hidden>Leave</button> <button id="hidecode">Hide code (K)</button>
@@ -68,8 +68,9 @@ function block(x, y, z, w, h, d, color) {
   return mesh;
 }
 block(0, -0.5, 0, 20, 1, 20, 0x6fbf5a);
-for (const [x, z, w, d] of [[0, -10.5, 22, 1], [0, 10.5, 22, 1], [-10.5, 0, 1, 20], [10.5, 0, 1, 20]])
+for (const [x, z, w, d] of [[0, -10.5, 22, 1], [0, 10.5, 22, 1], [-10.5, 0, 1, 20], [10.5, -6.25, 1, 8.5], [10.5, 6.25, 1, 8.5]])
   block(x, 3, z, w, 6, d, 0x9a9a9a);
+block(10.5, 4.65, 0, 1, 2.7, 4, 0x9a9a9a);       // above the Style Shop doorway
 block(3, 0.35, -4, 2, 0.7, 2, 0xc49a6c);
 block(5, 0.7, -5.5, 2, 1.4, 2, 0xb58a5c);
 block(7, 1.1, -7, 2, 2.2, 2, 0xa67a4c);
@@ -298,69 +299,21 @@ for (const [x, z] of [[-7, 3], [7, 4], [-6, 8.5], [-8, -7]]) {
     leafClump(x + dx, dy, z + dz, r);
 }
 
-// ---------- slime ----------
-const slimes = [];
-let slimeTime = 0;
-const dropShape = new THREE.SphereGeometry(0.5, 14, 10), puddleShape = new THREE.CircleGeometry(1, 28);
-function slimeify(group, color) {           // turns a creature's round body into a wet, wobbly blob
-  const body = group.children[0];
-  const shiny = toonMat({ color, specular: '#ffffff', shininess: 90,
-    emissive: new THREE.Color(color).multiplyScalar(0.12) });
-  body.material = shiny;
-  body.geometry = new THREE.SphereGeometry(0.5, 36, 28);
-  slimes.push({ geometry: body.geometry, home: body.geometry.attributes.position.array.slice(), offset: slimes.length * 1.7 });
-  const add = (geometry, material, x, y, z, w, h, d) => {
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(x, y, z);
-    mesh.scale.set(w, h, d);
-    group.add(mesh);
-    return mesh;
-  };
-  for (const [a, y, size] of [[0.9, 0.15, 0.09], [2.2, 0.1, 0.12], [3.5, 0.17, 0.08], [4.6, 0.09, 0.11], [5.6, 0.13, 0.07]])
-    add(dropShape, shiny, Math.sin(a) * 0.23, y, Math.cos(a) * 0.25, size, size * 1.7, size);      // drips
-  const glint = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75 });
-  add(dropShape, glint, -0.13, 0.43, 0.11, 0.1, 0.035, 0.07);                                      // wet shine
-  add(dropShape, glint, -0.19, 0.36, 0.13, 0.035, 0.035, 0.035);
-  const puddle = add(puddleShape, toonMat({ color, specular: '#ffffff', shininess: 90,
-    transparent: true, opacity: 0.55, depthWrite: false }), 0, 0.015, 0, 0.34, 0.34, 1);
-  puddle.rotation.x = -Math.PI / 2;
-}
-function updateSlime(dt) {
-  slimeTime += dt;
-  for (const s of slimes) {
-    const p = s.geometry.attributes.position, t = slimeTime * 4 + s.offset;
-    for (let i = 0; i < p.count; i++) {
-      const x = s.home[i * 3], y = s.home[i * 3 + 1], z = s.home[i * 3 + 2];
-      const k = 1 + 0.05 * Math.sin(y * 9 + t) + 0.035 * Math.sin(x * 11 + z * 7 + t * 1.3);
-      p.setXYZ(i, x * k * (y < 0 ? 1.08 : 1), y * k, z * k * (y < 0 ? 1.08 : 1));     // a bit saggy at the bottom
-    }
-    p.needsUpdate = true;
-    s.geometry.computeVertexNormals();
-  }
-}
-
 // ---------- creatures ----------
 function creature(name, color, x, z, speed, extra) {
   const group = new THREE.Group();
-  part(group, 's', [0, 0.25, 0], [0.5, 0.45, 0.55], color);
-  slimeify(group, color);
-  for (const e of [-0.1, 0.1]) {
-    part(group, 's', [e, 0.33, 0.25], [0.12, 0.14, 0.08], '#ffffff');
-    part(group, 's', [e, 0.33, 0.29], [0.06, 0.08, 0.04], '#222222');
-  }
   extra(group);
   group.position.set(x, 0, z);
   scene.add(group);
   return { name, group, speed, heading: Math.random() * 6.28, timer: 0, gone: 0 };
 }
 const creatures = [
-  creature('Sproutle', '#7ed957', -3, -4, 1.2, g => part(g, 'k', [0, 0.6, 0], [0.18, 0.3, 0.1], '#2f8f3a')),
-  creature('Embit', '#ff7a3d', 6, 2, 2.0, g => { for (const e of [-0.14, 0.14]) part(g, 'k', [e, 0.55, 0], [0.14, 0.28, 0.14], '#ffd23d'); }),
-  creature('Puddlop', '#4db4ff', -5, 4, 1.6, g => part(g, 's', [0, 0.55, -0.05], [0.12, 0.22, 0.12], '#bfe8ff')),
+  creature('Sproutle', '#6fce4c', -3, -4, 1.2, () => {}),
+  creature('Embit', '#f4682c', 6, 2, 2.0, () => {}),
+  creature('Puddlop', '#3ea6f0', -5, 4, 1.6, () => {}),
 ];
 
 function updateCreatures(dt, player) {
-  updateSlime(dt);
   slither(dt);
   for (const c of creatures) {
     if (c.gone > 0) {                       // caught: come back after a while
@@ -379,7 +332,7 @@ function updateCreatures(dt, player) {
     const step = c.speed * (scared ? 1.4 : 0.5) * (shop.calm ? 0.5 : 1) * dt;
     const next = new THREE.Vector3(pos.x + Math.sin(c.heading) * step, (c.ground || 0) + 0.35, pos.z + Math.cos(c.heading) * step);
     const offLedge = c.range && (next.z < c.range[0] || next.z > c.range[1] || Math.abs(next.x) > 14);
-    if (offLedge || Math.hypot(next.x, next.z) < 3.2 || (Math.abs(next.x) < 4.3 && next.z > 2.7 && next.z < 6.9) || solids.some(box => box.distanceToPoint(next) < 0.3)) { c.heading += 1.5 + Math.random(); c.timer = 0.5; }
+    if (offLedge || (next.x > 9.4 && next.x < 24 && Math.abs(next.z) < 3) || Math.hypot(next.x, next.z) < 3.2 || (Math.abs(next.x) < 4.3 && next.z > 2.7 && next.z < 6.9) || solids.some(box => box.distanceToPoint(next) < 0.3)) { c.heading += 1.5 + Math.random(); c.timer = 0.5; }
     else { pos.x = next.x; pos.z = next.z; }
     c.group.rotation.y = c.heading;
     walkLegs(c, dt);
@@ -397,7 +350,7 @@ const PRISMS = {
   mega:   { name: 'Mega Prism',   bonus: 0.75, body: '#2468ff', half: '#ff2a2a', deep: '#000000', tip: '#ffffff', ink: '#ffffff', pack: 2, price: 400 },
 };
 const BONE_PRICE = 300;
-const shop = { coins: 100, silver: 0, gold: 0, galaxy: 0, mega: 0, bone: false, charm: false, boots: false, calm: false, berry: false, wizard: false, halo: false, viking: false, crown: false, using: 'normal', treats: 5, redberry: 0, blueberry: 0, goldberry: 0 };     // 100 coins to start you off
+const shop = { coins: 100, silver: 0, gold: 0, galaxy: 0, mega: 0, bone: false, charm: false, boots: false, calm: false, berry: false, wizard: false, halo: false, viking: false, crown: false, tophat: false, pirate: false, chef: false, phones: false, hearts: false, threed: false, goldcollar: false, paws: 0, pawcap: false, stars: false, diamond: false, using: 'normal', treats: 5, redberry: 0, blueberry: 0, goldberry: 0 };     // 100 coins to start you off
 try { Object.assign(shop, JSON.parse(localStorage.getItem('pupshop'))); } catch {}
 function saveShop() { try { localStorage.setItem('pupshop', JSON.stringify(shop)); } catch {} }
 function earn(amount) {
@@ -422,7 +375,7 @@ function drawSign() {
   g.fillStyle = '#fff8e7'; g.fillRect(0, 0, 1024, 512);
   g.fillStyle = '#222'; g.textAlign = 'center';
   g.font = 'bold 70px sans-serif'; g.fillText('Creatures caught', 512, 100);
-  g.font = '34px sans-serif'; g.fillText('v0.41', 950, 40);
+  g.font = '34px sans-serif'; g.fillText('v0.44', 950, 40);
   g.fillText('Coins: ' + shop.coins, 110, 40);
   g.font = '48px sans-serif';
   g.font = '21px sans-serif';
@@ -579,6 +532,9 @@ function updateCaptures(dt) {
       c.sign = capturedSign(c.creature.name + '  +' + coins + ' coins', c.rest);
       captureSound();
       caught[c.creature.name] = (caught[c.creature.name] || 0) + 1;
+      quest('catch');
+      if (Math.abs(c.rest.x + 60) < 30 && Math.abs(c.rest.z) < 30) quest('farm');
+      if (Math.abs(c.rest.z) > 250) quest('far');
       try { localStorage.setItem('pupcatch', JSON.stringify(caught)); } catch {}
       drawSign();
     }
@@ -932,6 +888,7 @@ function press(i) {
     knockOut(bosses[current()], 2.4, () => {
       badges++;
       gain(mine, 40);
+      quest('gym');
       try { localStorage.setItem('pupbadges', badges); } catch {}
       idle('You beat ' + name + '! +' + earn(40) + ' coins');
       drawSign(); drawShop();
@@ -1098,6 +1055,14 @@ function stayOnFarm() {
   if (dz) velocity.z = 0;
 }
 
+// shared bits for creature faces and horns
+const glintMat = new THREE.MeshToonMaterial({ color: '#ffffff', emissive: '#999999' });
+const IRIS = '#ffac1c';
+// a smooth curved horn with a rounded tip, used instead of pointy cones
+const hornShape = new THREE.LatheGeometry([[0, -0.5], [0.4, -0.48], [0.52, -0.34], [0.43, -0.08], [0.3, 0.17], [0.19, 0.36], [0.1, 0.47], [0, 0.5]].map(p => new THREE.Vector2(...p)), 20);
+{ const p = hornShape.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - 0.55 * (p.getY(i) + 0.5) ** 2);
+  hornShape.computeVertexNormals(); }
 // ---------- Vinewiggle the snake ----------
 const snakeSkin = toonMat({ color: '#3fb83a' });
 const snakeBody = new THREE.Mesh(new THREE.BufferGeometry(), snakeSkin);
@@ -1137,10 +1102,6 @@ const snake = creature('Vinewiggle', '#3fb83a', FARM - 6, -2, 1.5, g => {
   g.add(snakeBody);
   part(g, 's', [0, 0.29, 0.25], [0.26, 0.2, 0.3], '#3fb83a');        // head
   part(g, 's', [0, 0.25, 0.27], [0.2, 0.11, 0.25], '#d9ef8b');       // yellow chin
-  for (const e of [-0.075, 0.075]) {
-    part(g, 's', [e, 0.36, 0.34], [0.09, 0.1, 0.07], '#ffffff');
-    part(g, 's', [e, 0.36, 0.375], [0.04, 0.065, 0.025], '#222222');
-  }
   part(g, 's', [0, 0.25, 0.43], [0.035, 0.012, 0.14], '#e8395a');    // tongue
 });
 const scales = (() => {                      // overlapping scales, painted by code
@@ -1166,6 +1127,12 @@ const bodyScales = scales.clone(), headScales = scales.clone();
 bodyScales.repeat.set(7, 2);
 headScales.repeat.set(3, 2);
 snakeSkin.map = bodyScales;
+eyes(snake.group, 0.075, 0.37, 0.34, '#ffd21c');
+lids(snake.group);
+bake(snake.group);
+for (const e of [-1, 1]) {                   // two little leaf horns
+  part(snake.group, 's', [e * 0.13, 0.44, 0.18], [0.17, 0.035, 0.09], '#d9ef8b', [0, e * 30, e * 35]);
+}
 snake.group.children[1].material = toonMat({ color: '#3fb83a', map: headScales, shininess: 40 });
 shapeSnake();
 creatures.push(snake);
@@ -1177,7 +1144,7 @@ function slither(dt) {
 
 // ---------- smooth, textured skin for the animals ----------
 // painted-on textures (light gray, so each animal keeps its own colors)
-function coat(paint, fade = 0.7) {
+function coat(paint, fade = 0.85) {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
   const g = c.getContext('2d');
@@ -1258,7 +1225,7 @@ COATS.armor = coat((g, r, shade, wrap) => {          // big bold scales for the 
       for (const [size, color] of [[23, '#555555'], [19, '#bbbbbb'], [13, '#e4e4e4'], [6, '#ffffff']]) { g.fillStyle = color; dot(g, x, y, size); }
     }
 }, 0.15);
-const COAT_OF = { Clovermoo: 'fur', Woolzap: 'wool', Emberoink: 'hide', Frostcluck: 'feathers', Lunox: 'fur', Razorok: 'rock', Voidra: 'scales',
+const COAT_OF = { Sproutle: 'hide', Embit: 'fur', Puddlop: 'hide', Clovermoo: 'fur', Woolzap: 'wool', Emberoink: 'hide', Frostcluck: 'feathers', Lunox: 'fur', Razorok: 'rock', Voidra: 'scales',
   Cratortle: 'rock', Glimmoth: 'fur', Dustail: 'fur', Scorpyre: 'hide', Jellume: 'hide', Crystag: 'scales',
   Pinecub: 'fur', Ripplet: 'fur', Pebblehorn: 'wool', Hootleaf: 'feathers',
   Bubblin: 'scales', Shellby: 'rock', Finnip: 'scales', Coralope: 'hide', Clampurr: 'rock', Octopip: 'hide', Glowray: 'hide',
@@ -1285,7 +1252,7 @@ function coated(texture, settings, density = 3.2) {
 }
 // melt a bunch of balls into one smooth surface
 function melt(parts) {
-  const CELL = 0.018, BLEND = 0.05;
+  const CELL = 0.018, BLEND = 0.07;
   const balls = parts.map(m => ({ at: m.position, turn: m.quaternion.clone().invert(), r: m.scale.clone().multiplyScalar(0.5), color: m.material.color }));
   const box = new THREE.Box3();
   for (const b of balls) {
@@ -1356,6 +1323,9 @@ function skin(model, name) {
   const texture = COATS[COAT_OF[name]];
   const density = name === 'Zyragor' ? 0.7 : 3.2;           // the boss is huge, so its scales are too
   const glows = m => m.material.emissive.getHex() !== 0;
+  lids(model, ['Razorok', 'Voidra', 'Anglurk', 'Krakaboo', 'Scorpyre', 'Zyragor'].includes(name));
+  if (model.children.some(m => m.name === 'leg')) belly(model);
+  model.traverse(m => { if (m.isMesh && m.geometry === geometry.k) m.geometry = hornShape; });
   const balls = model.children.filter(m => m.isMesh && m.geometry === geometry.s && !glows(m) && Math.min(m.scale.x, m.scale.y, m.scale.z) >= 0.075);
   if (balls.length > 1) {
     const body = new THREE.Mesh(melt(balls), coated(texture, { vertexColors: true }, density));
@@ -1364,31 +1334,117 @@ function skin(model, name) {
   }
   const shared = new Map();                                 // texture the ears, legs, horns and so on too
   model.traverse(m => {
-    if (!m.isMesh || (m.geometry !== geometry.s && m.geometry !== geometry.k) || glows(m)) return;
+    if (!m.isMesh || (m.geometry !== geometry.s && m.geometry !== hornShape) || m.userData.eye || glows(m)) return;
     const hex = m.material.userData.paint || m.material.color.getHexString();
     if (hex === '222222' || (hex === 'ffffff' && m.scale.z < 0.06)) return;      // leave the eyes shiny and clean
     if (!shared.has(hex)) shared.set(hex, coated(texture, { color: m.material.color }, density));
     m.material = shared.get(hex);
   });
+  bake(model);
+}
+
+// big cartoon eyes: white, a coloured iris, a dark pupil, a sparkle, and an eyelid on top
+function eyes(g, x, y, z, iris = IRIS, big = 1) {
+  const single = x < 0.02;
+  for (const e of single ? [1] : [-1, 1]) {
+    const eye = new THREE.Group();
+    eye.name = 'eye';
+    eye.userData.side = single ? 0 : e;
+    eye.position.set(single ? 0 : e * x, y, z + 0.012);
+    eye.rotation.y = single ? 0 : e * 0.22;
+    eye.scale.setScalar(big);
+    for (const [pos, size, color] of [[[0, 0, -0.006], [0.12, 0.128, 0.062], '#1b1214'], [[0, 0, 0], [0.102, 0.11, 0.07], '#ffffff'], [[0, -0.004, 0.02], [0.076, 0.086, 0.045], iris], [[0, -0.004, 0.036], [0.04, 0.058, 0.025], '#1b1214']]) {
+      part(eye, 's', pos, size, color);
+      const m = eye.children.at(-1);
+      m.userData.eye = true;
+      m.userData.inked = true;                                   // the dark rim is the eye's outline
+    }
+    const glint = new THREE.Mesh(geometry.s, glintMat);
+    glint.position.set(0.014, 0.018, 0.05);
+    glint.scale.setScalar(0.024);
+    glint.userData.eye = glint.userData.inked = true;
+    eye.add(glint);
+    g.add(eye);
+  }
+}
+function lids(model, fierce) {               // each eyelid is a darker shade of the head it sits on
+  const heads = model.children.filter(m => m.isMesh && m.geometry === geometry.s && m.scale.x > 0.15);
+  for (const eye of model.children.filter(o => o.name === 'eye' && o.userData.side)) {
+    let head = null, best = 1e9;
+    for (const m of heads) {
+      const d = eye.position.clone().sub(m.position).divide(m.scale).length();
+      if (d < best) { best = d; head = m; }
+    }
+    if (!head) continue;
+    const color = new THREE.Color('#' + (head.material.userData.paint || head.material.color.getHexString())).multiplyScalar(0.6);
+    part(eye, 's', [0, 0.052, 0.004], [0.122, 0.04, 0.086], '#' + color.getHexString());
+    const lid = eye.children.at(-1);
+    lid.userData.eye = lid.userData.inked = true;
+    lid.rotation.z = eye.userData.side * (fierce ? 0.34 : 0.07);
+  }
+}
+function tentacle(g, points, radius, color) {    // one smooth tube that gets thinner towards the tip
+  const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+  const geo = new THREE.TubeGeometry(curve, 16, radius, 10), p = geo.attributes.position, v = new THREE.Vector3(), middle = new THREE.Vector3();
+  for (let ring = 0; ring <= 16; ring++) {
+    curve.getPointAt(ring / 16, middle);
+    for (let j = 0; j <= 10; j++) {
+      const i = ring * 11 + j;
+      v.fromBufferAttribute(p, i).sub(middle).multiplyScalar(1 - ring / 16 * 0.5).add(middle);
+      p.setXYZ(i, v.x, v.y, v.z);
+    }
+  }
+  g.add(new THREE.Mesh(geo, toonMat({ color })));
+  part(g, 's', points.at(-1), [radius * 1.1, radius * 1.1, radius * 1.1], color);
+}
+// fuse little parts (eyes, toes) into one shape each, so the headset has less to draw
+function bake(root) {
+  const holders = [];
+  root.traverse(o => { if (o.children.filter(m => m.isMesh && m.userData.eye).length > 1) holders.push(o); });
+  for (const holder of holders) {
+    const bits = holder.children.filter(m => m.isMesh && m.userData.eye), position = [], normal = [], color = [], index = [];
+    for (const m of bits) {
+      m.updateMatrix();
+      const geo = m.geometry.clone().applyMatrix4(m.matrix), start = position.length / 3;
+      position.push(...geo.attributes.position.array);
+      normal.push(...geo.attributes.normal.array);
+      for (let i = 0; i < geo.attributes.position.count; i++) color.push(m.material.color.r, m.material.color.g, m.material.color.b);
+      for (const i of geo.index.array) index.push(start + i);
+    }
+    const geo = new THREE.BufferGeometry();
+    for (const [name, data] of [['position', position], ['normal', normal], ['color', color]]) geo.setAttribute(name, new THREE.Float32BufferAttribute(data, 3));
+    geo.setIndex(index);
+    const one = new THREE.Mesh(geo, new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: bands }));
+    one.userData.eye = true;
+    one.userData.inked = bits.every(m => m.userData.inked);                // eyes have their own dark rim, toes get an outline
+    holder.remove(...bits);
+    holder.add(one);
+  }
+}
+function belly(model) {                      // a pale tummy patch on the biggest part of the body
+  const balls = model.children.filter(m => m.isMesh && m.geometry === geometry.s && m.position.y < 0.47 && m.scale.y > 0.2);
+  if (!balls.length) return;
+  const size = m => m.scale.x * m.scale.y * m.scale.z, body = balls.reduce((a, b) => size(b) > size(a) ? b : a);
+  const color = new THREE.Color('#' + (body.material.userData.paint || body.material.color.getHexString())).lerp(new THREE.Color('#fff1cf'), 0.72);
+  const { x, y, z } = body.position, s = body.scale;
+  part(model, 's', [x, y - s.y * 0.13, z + s.z * 0.2], [s.x * 0.7, s.y * 0.72, s.z * 0.66], '#' + color.getHexString());
 }
 
 // ---------- farm animals ----------
-function legs(g, spots, color, hoof, height, thick) {        // legs that swing as they walk
+function legs(g, spots, color, hoof, height, thick) {        // chunky legs with toes that swing as they walk
   spots.forEach(([x, z], i) => {
     const leg = new THREE.Group();
     leg.name = 'leg';
     leg.userData.side = (i === 0 || i === 3) ? 1 : -1;
     leg.position.set(x, height, z);
-    part(leg, 's', [0, -height / 2, 0], [thick, height * 1.1, thick], color);
-    part(leg, 's', [0, -height + 0.025, 0.015], [thick * 1.25, 0.06, thick * 1.45], hoof);
+    part(leg, 's', [0, -height * 0.4, 0], [thick * 1.12, height * 1.05, thick * 1.12], color);
+    part(leg, 's', [0, -height + 0.04, 0.02], [thick * 1.5, 0.09, thick * 1.7], hoof);
+    for (const t of [-1, 0, 1]) {
+      part(leg, 's', [t * thick * 0.42, -height + 0.025, 0.02 + thick * (t ? 0.72 : 0.85)], [thick * 0.42, 0.045, thick * 0.55], '#fff3d6');
+      leg.children.at(-1).userData.eye = true;               // toes stay clean and pale
+    }
     g.add(leg);
   });
-}
-function eyes(g, x, y, z) {
-  for (const e of [-x, x]) {
-    part(g, 's', [e, y, z], [0.075, 0.085, 0.05], '#ffffff');
-    part(g, 's', [e, y, z + 0.022], [0.042, 0.055, 0.025], '#222222');
-  }
 }
 const FOUR = [[-0.14, 0.16], [0.14, 0.16], [-0.14, -0.18], [0.14, -0.18]];
 function farmAnimal(name, color, x, z, speed, build) {
@@ -1459,6 +1515,48 @@ farmAnimal('Frostcluck', '#bfe6ff', -5, 4, 2.0, g => {
   for (const e of [-1, 1]) part(g, 's', [e * 0.19, 0.31, -0.02], [0.08, 0.2, 0.3], '#7fc8f5', [-15, 0, e * 12]);
   for (const x of [-0.09, 0, 0.09]) part(g, 'k', [x, 0.45, -0.27], [0.08, 0.3, 0.05], '#7fc8f5', [-40, 0, -x * 250]);
 });
+// the three starter creatures: little animals with big heads
+function remake(c, build) {
+  c.group.clear();
+  build(c.group);
+  skin(c.group, c.name);
+}
+const starterBody = (g, color, dark) => {
+  legs(g, [[-0.13, 0.12], [0.13, 0.12], [-0.13, -0.14], [0.13, -0.14]], color, color, 0.18, 0.12);
+  part(g, 's', [0, 0.27, -0.06], [0.38, 0.32, 0.44], color);
+  part(g, 's', [0, 0.5, 0.1], [0.44, 0.39, 0.38], color);
+  part(g, 's', [0, 0.43, 0.27], [0.25, 0.16, 0.18], color);
+  for (const e of [-0.045, 0.045]) { part(g, 's', [e, 0.46, 0.362], [0.028, 0.02, 0.016], dark); g.children.at(-1).userData.eye = g.children.at(-1).userData.inked = true; }
+};
+remake(creatures[0], g => {                   // Sproutle: a leafy pup
+  starterBody(g, '#6fce4c', '#1f5c2a');
+  eyes(g, 0.105, 0.55, 0.255, '#ffb21c', 1.12);
+  part(g, 'k', [0, 0.76, 0.08], [0.06, 0.2, 0.06], '#2f8f3a');
+  for (const e of [-1, 1]) {
+    part(g, 's', [e * 0.09, 0.85, 0.08], [0.19, 0.04, 0.1], '#3fae44', [0, 0, e * 28]);
+    part(g, 's', [e * 0.22, 0.62, 0.04], [0.2, 0.09, 0.07], '#3fae44', [0, 0, e * 35]);
+  }
+  part(g, 'k', [0, 0.33, -0.33], [0.13, 0.25, 0.08], '#2f8f3a', [-55, 0, 0]);
+});
+remake(creatures[1], g => {                   // Embit: a little fire kit
+  starterBody(g, '#f4682c', '#7a2412');
+  eyes(g, 0.105, 0.55, 0.255, '#ffd21c', 1.12);
+  for (const e of [-1, 1]) {
+    part(g, 'k', [e * 0.15, 0.76, 0.05], [0.13, 0.3, 0.09], '#f4682c', [0, 0, -e * 30]);
+    part(g, 'k', [e * 0.154, 0.755, 0.085], [0.065, 0.2, 0.045], '#ffd23d', [0, 0, -e * 30]);
+  }
+  for (const [y, z, s, color] of [[0.36, -0.33, 0.17, '#ff5a1f'], [0.46, -0.38, 0.12, '#ff9a1f'], [0.55, -0.41, 0.07, '#ffe13d']])
+    part(g, 'k', [0, y, z], [s, s * 1.7, s], color, [-25, 0, 0]);
+});
+remake(creatures[2], g => {                   // Puddlop: a water pup with fin ears
+  starterBody(g, '#3ea6f0', '#14507f');
+  eyes(g, 0.105, 0.55, 0.255, '#28d3a8', 1.12);
+  part(g, 'k', [0, 0.77, 0.06], [0.13, 0.24, 0.13], '#bfe8ff', [-12, 0, 0]);
+  for (const e of [-1, 1]) for (const [dy, tilt] of [[0.02, 20], [-0.06, -8]])
+    part(g, 's', [e * 0.25, 0.53 + dy, 0.04], [0.18, 0.055, 0.08], '#8fd8ff', [0, e * 25, e * tilt]);
+  part(g, 's', [0, 0.3, -0.34], [0.1, 0.1, 0.22], '#3ea6f0', [30, 0, 0]);
+  part(g, 's', [0, 0.38, -0.46], [0.05, 0.22, 0.16], '#8fd8ff', [20, 0, 0]);
+});
 const FARM_RATES = { Clovermoo: 0.45, Woolzap: 0.4, Emberoink: 0.35, Frostcluck: 0.3, Vinewiggle: 0.25 };
 for (const c of creatures) if (c.name in FARM_RATES) c.escape = 1 - Math.cbrt(FARM_RATES[c.name]);
 const catchRate = c => Math.round(100 * (1 - (c.escape ?? c.speed * 0.08)) ** 3);
@@ -1509,6 +1607,16 @@ hats.push(
 hats.push(['Boss crown', item([tube(0.14, 0.14, 0.07), '#ffcb3d', 0, 1.73, 0], [cone(0.04, 0.13), '#ffcb3d', -0.1, 1.82, 0],
   [cone(0.04, 0.16), '#ffcb3d', 0, 1.83, 0.09], [cone(0.04, 0.13), '#ffcb3d', 0.1, 1.82, 0], [cone(0.04, 0.13), '#ffcb3d', 0, 1.82, -0.1],
   [ball(0.035), '#4dfff0', 0, 1.74, 0.14])]);
+// new things to wear, sold in the Style Shop
+const piece = (geo, color, x, y, z) => [geo, color, x, y, z];
+hats.push(['Paw cap', item([new THREE.SphereGeometry(0.16, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), '#7a4df0', 0, 1.72, 0], [new THREE.BoxGeometry(0.18, 0.018, 0.13), '#7a4df0', 0, 1.73, 0.19],
+  [ball(0.035), '#ffd23b', 0, 1.8, 0.145], [ball(0.016), '#ffd23b', -0.042, 1.845, 0.125], [ball(0.016), '#ffd23b', 0, 1.86, 0.12], [ball(0.016), '#ffd23b', 0.042, 1.845, 0.125])]);
+hats.push(
+  ['Top hat', item([tube(0.17, 0.17, 0.022), '#22222a', 0, 1.74, 0], [tube(0.105, 0.105, 0.24), '#22222a', 0, 1.87, 0], [tube(0.109, 0.109, 0.045), '#d23b4a', 0, 1.78, 0])],
+  ['Pirate hat', item([new THREE.SphereGeometry(0.15, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), '#1d1d24', 0, 1.72, 0], [tube(0.22, 0.22, 0.02), '#1d1d24', 0, 1.72, 0],
+    [ball(0.038), '#ffffff', 0, 1.8, 0.145], [new THREE.BoxGeometry(0.11, 0.018, 0.018), '#ffffff', 0, 1.755, 0.16])],
+  ['Chef hat', item([tube(0.105, 0.105, 0.14), '#ffffff', 0, 1.79, 0], [ball(0.1), '#ffffff', -0.07, 1.9, 0], [ball(0.1), '#ffffff', 0.07, 1.9, 0], [ball(0.11), '#ffffff', 0, 1.93, 0])],
+  ['Headphones', item([new THREE.TorusGeometry(0.19, 0.022, 10, 32, Math.PI), '#3a3f4b', 0, 1.64, 0], [ball(0.07), '#27d3c3', -0.195, 1.61, 0], [ball(0.07), '#27d3c3', 0.195, 1.61, 0])]);
 const HAT_SHOP = { 'Wizard hat': 'wizard', Halo: 'halo', 'Viking helmet': 'viking', 'Boss crown': 'crown' };    // these come from the shop
 const ring = () => new THREE.TorusGeometry(0.068, 0.012, 10, 32);
 const lens = () => new THREE.CircleGeometry(0.064, 32);
@@ -1520,6 +1628,23 @@ const glasses = [['No glasses', null], ['Black shades', shades('#111111')], ['Go
 for (const [, g] of glasses) if (g) g.children[4].rotation.z = Math.PI / 2;    // the bridge lies flat
 const colors = [['Red collar', '#cd2d2d'], ['Blue collar', '#2d6fcd'], ['Green collar', '#2fa84f'], ['Purple collar', '#8a46c9'], ['Pink collar', '#ff6fae']];
 
+{ const heart = new THREE.Shape();
+  heart.moveTo(0, -0.065); heart.bezierCurveTo(-0.11, 0.005, -0.065, 0.085, 0, 0.035); heart.bezierCurveTo(0.065, 0.085, 0.11, 0.005, 0, -0.065);
+  const eyes = [-0.085, 0.085], bridge = color => piece(new THREE.BoxGeometry(0.05, 0.015, 0.012), color, 0, 1.59, 0.25);
+  glasses.push(['Heart glasses', item(...eyes.map(x => piece(new THREE.ShapeGeometry(heart), '#ff3f86', x, 1.575, 0.25)), bridge('#ff3f86'))],
+    ['3D glasses', item(...eyes.map(x => piece(new THREE.BoxGeometry(0.135, 0.095, 0.008), '#ffffff', x, 1.575, 0.243)),
+      ...eyes.map((x, i) => piece(new THREE.PlaneGeometry(0.105, 0.068), i ? '#2fa8ff' : '#ff3b3b', x, 1.575, 0.249)), bridge('#ffffff'))]); }
+const star = new THREE.Shape();
+for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, r = i % 2 ? 0.032 : 0.072; star[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); }
+glasses.push(['Star glasses', item(...[-0.085, 0.085].map(x => piece(new THREE.ShapeGeometry(star), '#ffd23b', x, 1.575, 0.25)), piece(new THREE.BoxGeometry(0.05, 0.015, 0.012), '#ffd23b', 0, 1.59, 0.25))]);
+colors.push(['Black collar', '#26262c'], ['Gold collar', '#ffcb3d'], ['Diamond collar', '#8ff3ff']);
+const STYLE_PRICES = { 'Wizard hat': ['wizard', 100], Halo: ['halo', 150], 'Viking helmet': ['viking', 120], 'Boss crown': ['crown', 0],
+  'Top hat': ['tophat', 60], 'Pirate hat': ['pirate', 80], 'Chef hat': ['chef', 40], Headphones: ['phones', 70],
+  'Heart glasses': ['hearts', 50], '3D glasses': ['threed', 45], 'Gold collar': ['goldcollar', 100],
+  'Paw cap': ['pawcap', 5, 'paws'], 'Star glasses': ['stars', 4, 'paws'], 'Diamond collar': ['diamond', 8, 'paws'] };
+const costs = price => price[1] + (price[2] ? ' Paw Coins' : ' coins');
+const locked = (rack, i) => { const price = STYLE_PRICES[racks[rack][i][0]]; return !!price && !shop[price[0]]; };
+let showOff = () => {};                           // the Style Shop copies what you're wearing
 const racks = [hats, glasses, colors];
 let outfit = [0, 0, 0];
 try { outfit = racks.map((r, i) => (JSON.parse(localStorage.getItem('pupoutfit'))?.[i] || 0) % r.length); } catch {}
@@ -1529,10 +1654,11 @@ function dress() {
   for (const i of [0, 1]) { const g = racks[i][outfit[i]][1]; if (g) g.visible = true; }
   for (const c of collars) c.material.color.set(colors[outfit[2]][1]);
   tags.forEach((write, i) => write([racks[i][outfit[i]][0]]));
+  showOff();
 }
 function change(i) {
   do outfit[i] = (outfit[i] + 1) % racks[i].length;
-  while (i === 0 && HAT_SHOP[hats[outfit[0]][0]] && !shop[HAT_SHOP[hats[outfit[0]][0]]]);    // skip hats you don't own
+  while (locked(i, outfit[i]));                    // skip things you don't own
   try { localStorage.setItem('pupoutfit', JSON.stringify(outfit)); } catch {}
   dress();
 }
@@ -2982,10 +3108,10 @@ alien('Razorok', 7, 1190, 1.9, 1.8, 0.14, g => {          // a red rock beast wi
   part(g, 's', [0, 0.38, -0.03], [0.55, 0.45, 0.66], '#a8321f');
   part(g, 's', [0, 0.45, 0.33], [0.36, 0.32, 0.32], '#c2462c');
   for (const e of [-1, 1]) {
-    glow(g, [e * 0.085, 0.5, 0.48], [0.07, 0.05, 0.04], '#ffe13d');
     part(g, 'k', [e * 0.17, 0.66, 0.34], [0.11, 0.3, 0.11], '#f2e3c0', [25, 0, -e * 35]);
     part(g, 'k', [e * 0.08, 0.36, 0.48], [0.05, 0.12, 0.05], '#f2e3c0', [180, 0, 0]);
   }
+  eyes(g, 0.09, 0.51, 0.47, '#ffd21c');
   for (const [z, h] of [[0.1, 0.22], [-0.09, 0.28], [-0.27, 0.2]]) part(g, 'k', [0, 0.66, z], [0.13, h, 0.13], '#3a1a14');
   glow(g, [0, 0.4, -0.43], [0.14, 0.14, 0.2], '#ff7a1f');
 });
@@ -3058,7 +3184,7 @@ alien('Jellume', -9, 1606, 0.9, 1.5, 0.16, g => {         // a floating space je
   eyes(g, 0.085, 0.49, 0.235);
   for (let i = 0; i < 7; i++) {
     const a = i * 0.898, x = Math.sin(a) * 0.15, z = Math.cos(a) * 0.15;
-    for (let j = 0; j < 3; j++) part(g, 's', [x + Math.sin(a + j * 2) * 0.03, 0.32 - j * 0.09, z], [0.055, 0.12, 0.055], '#d45fc0');
+    tentacle(g, [0, 1, 2, 3].map(j => [x + Math.sin(a + j * 2) * 0.035, 0.38 - j * 0.105, z + Math.cos(a + j * 2) * 0.035]), 0.032, '#d45fc0');
     glow(g, [x, 0.06, z], [0.06, 0.06, 0.06], '#7ff6ff');
   }
   for (const [x, z] of [[0, 0], [0.13, 0.08], [-0.12, -0.09]]) glow(g, [x, 0.67 - Math.abs(x) * 0.3, z], [0.08, 0.05, 0.08], '#7ff6ff');
@@ -3317,8 +3443,8 @@ seaCreature('Octopip', 1, 0, -4, 1.2, 1.5, 0.38, 0.35, g => {     // a little oc
   eyes(g, 0.1, 0.45, 0.19);
   for (let i = 0; i < 8; i++) {
     const a = i * Math.PI / 4;
-    part(g, 's', [Math.sin(a) * 0.2, 0.22, Math.cos(a) * 0.2], [0.11, 0.2, 0.11], '#ff5a4a');
-    part(g, 's', [Math.sin(a) * 0.29, 0.1, Math.cos(a) * 0.29], [0.09, 0.09, 0.09], '#ff9a8a');
+    const at = (r, y) => [Math.sin(a) * r, y, Math.cos(a) * r];
+    tentacle(g, [at(0.1, 0.36), at(0.2, 0.17), at(0.31, 0.08), at(0.41, 0.15)], 0.062, '#ff5a4a');
   }
 });
 seaCreature('Glowray', 2, -5, -2, 1.6, 1.9, 0.3, 0.9, g => {      // a manta ray with glowing spots
@@ -3355,7 +3481,7 @@ seaCreature('Krakaboo', 3, -6, 0, 1.6, 2.3, 0.15, 0.6, g => {     // a giant squ
   eyes(g, 0.095, 0.5, 0.14);
   for (let i = 0; i < 6; i++) {
     const a = i * Math.PI / 3 + 0.5;
-    part(g, 's', [Math.sin(a) * 0.13, 0.26, Math.cos(a) * 0.13], [0.08, 0.28, 0.08], '#e0558c');
+    tentacle(g, [0, 1, 2, 3].map(j => [Math.sin(a) * (0.11 + j * 0.027) + Math.sin(a + j * 2.2) * 0.025, 0.42 - j * 0.1, Math.cos(a) * (0.11 + j * 0.027)]), 0.042, '#e0558c');
     glow(g, [Math.sin(a) * 0.19, 0.11, Math.cos(a) * 0.19], [0.08, 0.08, 0.08], '#ff9ad0');
   }
 });
@@ -3608,6 +3734,219 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyV' && !e.repeat && !renderer.xr.isPresenting) setWalking(!walking);
 });
 
+// ---------- the Style Shop: a big walk-in room through the doorway in the yard wall ----------
+const styleRoom = new THREE.Group();              // everything on display (only drawn when you're near)
+scene.add(styleRoom);
+const inRoom = mesh => (styleRoom.add(mesh), mesh);
+const decal = (geo, color, x, y, z, parent = styleRoom) => {
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color })); m.position.set(x, y, z); parent.add(m); return m;
+};
+block(16.75, -0.501, 0, 13.5, 1, 13, 0x8c5fbf);
+for (const [x, y, z, w, h, d] of [[23.5, 2.5, 0, 1, 5, 14], [17, 2.5, -6.5, 12, 5, 1], [17, 2.5, 6.5, 12, 5, 1]]) block(x, y, z, w, h, d, 0xe7b8ee);
+block(16.9, 5.2, 0, 12.4, 0.4, 12.4, 0xfff1dc).material = new THREE.MeshBasicMaterial({ color: '#fff1dc' });      // ceiling
+for (let i = 0; i < 12; i++) for (let j = 0; j < 12; j++) if ((i + j) % 2)                                      // checkered floor
+  decal(new THREE.PlaneGeometry(1, 1), '#f7d9f2', 11.5 + i, 0.004, -5.5 + j).rotation.x = -Math.PI / 2;
+decal(new THREE.PlaneGeometry(5.4, 1.5), '#d8334f', 12.4, 0.012, 0).rotation.x = -Math.PI / 2;                   // red carpet
+for (const x of [13.5, 17, 20.5]) for (const z of [-3, 3]) {                                                    // lamps
+  decal(new THREE.CylinderGeometry(0.02, 0.02, 0.8, 6), '#55505c', x, 4.6, z);
+  decal(new THREE.SphereGeometry(0.28, 16, 12), '#ffe9a8', x, 4.1, z);
+}
+for (const z of [-2.25, 2.25]) {                                                                                // doorway posts
+  prop(scene, new THREE.CylinderGeometry(0.2, 0.2, 3.3, 16), '#ffffff', 9.95, 1.65, z);
+  prop(scene, new THREE.SphereGeometry(0.3, 16, 12), '#ff6fae', 9.95, 3.5, z);
+}
+for (let i = 0; i < 10; i++) prop(scene, new THREE.BoxGeometry(0.9, 0.07, 0.45), i % 2 ? '#ffffff' : '#ff6fae', 9.6, 3.35, -2.03 + i * 0.45).rotation.z = 0.25;
+board(3.6, 0.85, 9.85, 4.15, 0)(['STYLE SHOP', 'Walk in and try something on!'], '#ffe3f3');
+scene.children.at(-1).rotation.y = -Math.PI / 2;
+
+function pup(parts) {                             // a display dog: 'all' for a whole one, otherwise just the head
+  const group = new THREE.Group();
+  if (parts !== 'all') { add(group, 'head'); for (const f of FACE) part(group, ...f); }
+  return group;
+}
+const stands = [];
+function stand(rack, i, x, z, turn) {
+  const group = new THREE.Group();
+  group.position.set(x, 0, z);
+  group.rotation.y = turn;
+  styleRoom.add(group);
+  prop(group, new THREE.CylinderGeometry(0.27, 0.33, 0.72, 20), '#ffffff', 0, 0.36, 0);
+  prop(group, new THREE.CylinderGeometry(0.34, 0.34, 0.07, 24), '#ffcb3d', 0, 0.74, 0);
+  if (rack === 2) {
+    prop(group, new THREE.CylinderGeometry(0.06, 0.08, 0.2, 12), '#c9a06a', 0, 0.87, 0);
+    prop(group, new THREE.TorusGeometry(0.15, 0.035, 12, 32), colors[i][1], 0, 1.07, 0);
+    prop(group, new THREE.SphereGeometry(0.05, 12, 8), '#f0be32', 0, 0.9, 0.06);
+  } else {
+    const bust = pup('head');
+    bust.position.y = -0.58;
+    const copy = racks[rack][i][1].clone();
+    copy.visible = true;
+    bust.add(copy);
+    group.add(bust);
+  }
+  const write = board(0.74, 0.3, x + Math.sin(turn) * 0.36, 0.43, z + Math.cos(turn) * 0.36);
+  const sign = inRoom(scene.children.at(-1));
+  sign.rotation.y = turn;
+  solids.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(x, 0.38, z), new THREE.Vector3(0.6, 0.76, 0.6)));
+  stands.push({ rack, i, write, shown: '', at: new THREE.Vector3(x, 1.05, z), sure: 0,
+    box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(x, 0.8, z), new THREE.Vector3(0.75, 1.5, 0.75)) });
+}
+for (let n = 1; n < hats.length; n++) {           // hats along both side walls
+  const left = n <= 6, k = left ? n - 1 : n - 7;
+  stand(0, n, 12.3 + k * 1.7, left ? -5.2 : 5.2, left ? 0 : Math.PI);
+}
+for (let n = 1; n < glasses.length; n++) stand(1, n, 19.4, [-3, -1.5, 0, 1.5, 3][n - 1], -Math.PI / 2);   // glasses
+colors.forEach((c, n) => stand(2, n, 22.35, -4.2 + n * 1.2, -Math.PI / 2));                              // collars
+for (const [text, x, y, z, turn] of [['HATS', 16.7, 2.7, -5.95, 0], ['HATS', 16.7, 2.7, 5.95, Math.PI], ['GLASSES and COLLARS', 22.95, 2.7, 0, -Math.PI / 2]]) {
+  board(3.4, 0.55, x, y, z)([text], '#ffe3f3');
+  inRoom(scene.children.at(-1)).rotation.y = turn;
+}
+// the turning stage: a whole pup wearing exactly what you have on
+prop(styleRoom, new THREE.CylinderGeometry(1, 1.1, 0.24, 32), '#ff6fae', 16.2, 0.12, 0);
+prop(styleRoom, new THREE.CylinderGeometry(0.85, 0.85, 0.06, 32), '#ffffff', 16.2, 0.27, 0);
+solids.push(new THREE.Box3(new THREE.Vector3(15.4, 0, -0.8), new THREE.Vector3(17, 0.3, 0.8)));
+const model = statue.clone();
+const modelRing = model.children.find(m => m.geometry?.type === 'TorusGeometry');
+modelRing.material = modelRing.material.clone();
+const wornOn = [hats, glasses].map(rack => rack.map(([, g]) => g && model.children[statue.children.indexOf(g)]));
+model.position.set(16.2, -0.45, 0);
+styleRoom.add(model);
+showOff = () => {
+  [0, 1].forEach(r => wornOn[r].forEach((g, n) => { if (g) g.visible = n === outfit[r]; }));
+  modelRing.material.color.set(colors[outfit[2]][1]);
+};
+showOff();
+// a counter with a till, and a couple of plants
+prop(styleRoom, new THREE.BoxGeometry(1.8, 0.8, 0.6), '#a8713f', 12.6, 0.4, -3);
+prop(styleRoom, new THREE.BoxGeometry(2, 0.07, 0.72), '#ffffff', 12.6, 0.83, -3);
+prop(styleRoom, new THREE.BoxGeometry(0.4, 0.22, 0.3), '#27d3c3', 12.2, 0.98, -3);
+prop(styleRoom, new THREE.BoxGeometry(0.26, 0.16, 0.04), '#222831', 12.2, 1.17, -3.05);
+for (let i = 0; i < 3; i++) prop(styleRoom, new THREE.BoxGeometry(0.22, 0.22, 0.22), ['#ff6fae', '#ffd25a', '#7fd6ff'][i], 12.75 + i * 0.27, 0.98, -3);
+solids.push(new THREE.Box3(new THREE.Vector3(11.6, 0, -3.36), new THREE.Vector3(13.6, 0.86, -2.64)));
+const purse = board(1.5, 0.5, 11.62, 2.1, -3.6);
+const purseSign = inRoom(scene.children.at(-1));
+purseSign.rotation.y = Math.PI / 2;
+for (const z of [3, -3.9]) for (const x of [z > 0 ? 12.3 : 15]) {
+  prop(styleRoom, new THREE.CylinderGeometry(0.22, 0.16, 0.34, 16), '#c9683f', x, 0.17, z);
+  for (const [dx, y, r] of [[0, 0.62, 0.3], [-0.18, 0.48, 0.2], [0.18, 0.5, 0.2]]) prop(styleRoom, new THREE.IcosahedronGeometry(r, 1), '#2f9e4f', x + dx, y, z);
+}
+
+function useStand(s) {
+  const name = racks[s.rack][s.i][0], price = STYLE_PRICES[name];
+  if (locked(s.rack, s.i)) {
+    if (!price[1]) { s.note = 'Beat Zyragor to win it'; s.sure = 2; return; }
+    if (shop[price[2] || 'coins'] < price[1]) { s.note = price[2] ? 'Do quests for Paw Coins' : 'Not enough coins'; s.sure = 2; return; }
+    if (!(s.sure > 0 && s.asking)) { s.asking = true; s.note = 'Tap again to buy'; s.sure = 4; return; }     // no accidental spending
+    shop[price[2] || 'coins'] -= price[1];
+    shop[price[0]] = true;
+    saveShop(); drawSign(); captureSound();
+    s.asking = false; s.sure = 0;
+    outfit[s.rack] = s.i;
+  } else {
+    outfit[s.rack] = outfit[s.rack] === s.i && s.rack < 2 ? 0 : s.i;       // tap again to take it off
+    pawSound(s.at);
+  }
+  try { localStorage.setItem('pupoutfit', JSON.stringify(outfit)); } catch {}
+  dress();
+}
+addEventListener('pointerup', e => {                // PC: click a display
+  if (!pressedAt || renderer.xr.isPresenting || e.target.tagName !== 'CANVAS') return;
+  if (Math.hypot(e.clientX - pressedAt[0], e.clientY - pressedAt[1]) > 6) return;
+  if (camera.getWorldPosition(new THREE.Vector3()).x < 10) return;    // only from inside the shop
+  const ray = new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera);
+  let best = null, near = 9;
+  const hit = new THREE.Vector3();
+  for (const s of stands) if (ray.ray.intersectBox(s.box, hit) && hit.distanceTo(ray.ray.origin) < near) { best = s; near = hit.distanceTo(ray.ray.origin); }
+  if (best) useStand(best);
+});
+const styleTouch = [null, null];
+let purseShown = '';
+function updateStyle(dt) {
+  const head = camera.getWorldPosition(new THREE.Vector3());
+  styleRoom.visible = head.x > 3 && head.x < 26 && Math.abs(head.z) < 12;
+  if (!styleRoom.visible) return;
+  model.rotation.y += dt * 0.6;
+  const money = shop.coins + ' coins  |  ' + shop.paws + ' Paw Coins';
+  if (money !== purseShown) { purseShown = money; purse([money, 'Tap a display to wear it'], '#fff8e7'); }
+  if (renderer.xr.isPresenting) {
+    rig.updateMatrixWorld(true);
+    hands.forEach((hand, h) => {
+      let touch = null;
+      if (hand.grip.visible) {
+        const p = hand.grip.position.clone().applyMatrix4(rig.matrixWorld);
+        touch = stands.find(s => Math.hypot(p.x - s.at.x, p.z - s.at.z) < 0.34 && p.y > 0.55 && p.y < 1.5) || null;
+      }
+      if (touch && touch !== styleTouch[h]) useStand(touch);
+      styleTouch[h] = touch;
+    });
+  }
+  for (const s of stands) {
+    s.sure = Math.max(0, s.sure - dt);
+    if (!s.sure) s.asking = false;
+    const name = racks[s.rack][s.i][0], price = STYLE_PRICES[name];
+    const line = s.sure > 0 ? s.note : outfit[s.rack] === s.i ? 'WEARING' : locked(s.rack, s.i) ? (price[1] ? costs(price) : 'Boss prize') : 'Tap to wear';
+    const color = s.sure > 0 ? '#ffd25a' : outfit[s.rack] === s.i ? '#bff5c4' : locked(s.rack, s.i) ? '#ffe3f3' : '#fff8e7';
+    const key = name + line + color;
+    if (key !== s.shown) { s.shown = key; s.write([name, line], color); }
+  }
+}
+
+// ---------- quests: do them to earn Paw Coins (spent on special looks in the Style Shop) ----------
+const QUESTS = {                                  // what to do, how many times, Paw Coins you get
+  catch:  ['Catch creatures', 3, 2],
+  bush:   ['Search berry bushes', 4, 1],
+  feed:   ['Feed your buddy', 2, 1],
+  farm:   ['Catch a farm animal', 1, 3],
+  gym:    ['Win a gym battle', 1, 2],
+  course: ['Finish a canyon course', 1, 3],
+  fight:  ['Win fights with your buddy', 2, 2],
+  gem:    ['Collect valley gems', 3, 2],
+  far:    ['Catch in space, valley or ocean', 2, 4],
+  boss:   ['Beat Zyragor', 1, 10],
+};
+const ORDER = Object.keys(QUESTS);
+const quests = { list: [{ id: 'catch', got: 0 }, { id: 'bush', got: 0 }, { id: 'feed', got: 0 }], next: 2 };
+try {
+  const saved = JSON.parse(localStorage.getItem('pupquests'));
+  if (saved && saved.list.length === 3 && saved.list.every(q => QUESTS[q.id])) Object.assign(quests, saved);
+} catch {}
+const questBoard = board(2.2, 1.5, 4.2, 1.35, -1.9);
+const questMesh = scene.children.at(-1);
+questMesh.rotation.y = Math.atan2(-4.2, 1.9);
+for (const side of [-0.85, 0.85]) {
+  const x = 4.2 + Math.cos(questMesh.rotation.y) * side, z = -1.9 - Math.sin(questMesh.rotation.y) * side;
+  shape(new THREE.CylinderGeometry(0.06, 0.06, 0.7, 10), '#8b5a2b', x, 0.35, z);
+}
+function drawQuests() {
+  questBoard(['QUESTS', ...quests.list.map(q => `${QUESTS[q.id][0]}  ${q.got}/${QUESTS[q.id][1]}  (+${QUESTS[q.id][2]})`), 'Your Paw Coins: ' + shop.paws], '#ffe9b8', 34);
+}
+drawQuests();
+const questSigns = [];
+let pawsShown = shop.paws;
+function quest(id) {                              // call this when something quest-worthy happens
+  const slot = quests.list.findIndex(q => q.id === id);
+  if (slot < 0) return;
+  const q = quests.list[slot], [, need, reward] = QUESTS[id];
+  if (++q.got >= need) {
+    shop.paws += reward;
+    saveShop();
+    do quests.next = (quests.next + 1) % ORDER.length; while (quests.list.some(o => o.id === ORDER[quests.next]));
+    quests.list[slot] = { id: ORDER[quests.next], got: 0 };
+    const spot = camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(1.5).add(camera.getWorldPosition(new THREE.Vector3()));
+    spot.y -= 0.35;
+    questSigns.push({ sign: capturedSign('+' + reward + ' Paw Coins', spot, 'Quest done!'), time: 3.5 });
+    captureSound();
+  }
+  try { localStorage.setItem('pupquests', JSON.stringify(quests)); } catch {}
+  drawQuests();
+}
+function updateQuests(dt) {
+  if (shop.paws !== pawsShown) { pawsShown = shop.paws; drawQuests(); }
+  for (let i = questSigns.length - 1; i >= 0; i--)
+    if ((questSigns[i].time -= dt) <= 0) { scene.remove(questSigns[i].sign); questSigns.splice(i, 1); }
+}
+
 // ---------- multiplayer: see your friends (up to 4 players) ----------
 const PEER_SCRIPT = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
 const ROOM = 'pupcatch-v1-', LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', MAX_GUESTS = 3;
@@ -3708,7 +4047,8 @@ function readState(data) {
   const paw = p => numbers(p, 7) ? p : null;
   return { t: 's', h: data.h, l: paw(data.l), r: paw(data.r), o: data.o.map((n, i) => Math.abs(Math.trunc(n)) % racks[i].length),
     c: typeof data.c === 'string' && Object.hasOwn(TEAM, data.c) ? data.c : null,
-    k: typeof data.k === 'string' && /^[A-Za-z0-9+/]{86}==$/.test(data.k) ? data.k : null };
+    k: typeof data.k === 'string' && /^[A-Za-z0-9+/]{86}==$/.test(data.k) ? data.k : null,
+    m: readMod(data.m), g: readGrants(data.g) };
 }
 function makeFriend() {
   const root = new THREE.Group(), head = new THREE.Group(), face = new THREE.Group();
@@ -3750,6 +4090,7 @@ function moveFriend(id, state) {
   friend.goal = state;
   friendChamp(friend, state);
   checkOwner(friend, id, state.k);
+  checkMod(friend, id, state);
   friend.age = 0;
   [0, 1].forEach(i => friend.wear[i].forEach((g, n) => { if (g) g.visible = n === state.o[i]; }));
   friend.ring.material.color.set(colors[state.o[2]][1]);
@@ -3760,6 +4101,7 @@ function removeFriend(id) {
   scene.remove(f.root);
   if (f.champ) scene.remove(f.champ);
   if (f.title) scene.remove(f.title);
+  if (f.modTitle) scene.remove(f.modTitle);
   for (const p of f.paws) { scene.remove(p.paw, p.arm); p.arm.geometry.dispose(); }
   friends.delete(id);
   netStatus(netNote);
@@ -3773,7 +4115,7 @@ function myState() {
     const i = hands.findIndex((h, i) => (h.side || (i ? 1 : -1)) === side);
     return renderer.xr.isPresenting && i >= 0 && hands[i].grip.visible ? pack(hands[i].grip) : null;
   };
-  return { t: 's', h: pack(camera), l: paw(-1), r: paw(1), o: [...outfit], c: champ.stage === 'fight' ? champ.name : null, k: peer ? ownerProof(peer.id) : null };
+  return { t: 's', h: pack(camera), l: paw(-1), r: paw(1), o: [...outfit], c: champ.stage === 'fight' ? champ.name : null, k: peer ? ownerProof(peer.id) : null, m: peer ? modState(peer.id) : null, g: grantList() };
 }
 function updateFriends(dt) {
   sendWait -= dt;
@@ -3923,6 +4265,7 @@ async function checkOwner(friend, id, proof) {     // is my friend really the ow
   try {
     const key = await crypto.subtle.importKey('raw', fromB64(OWNER_PUB), { name: 'Ed25519' }, false, ['verify']);
     if (!await crypto.subtle.verify({ name: 'Ed25519' }, key, fromB64(proof), proofText(id)) || friends.get(id) !== friend || friend.title) return;
+    friend.owner = true;
     hang(friend.root);
     friend.title = ownerTitle();
     friend.title.visible = true;
@@ -3956,6 +4299,12 @@ function drawPC() {
     g.fillText(text, x, y, max);
   };
   box('#14213d', 0, 0, 900, 720);
+  if (ownerMode && owner.yes) {
+    drawModPage(write, box);
+    box('#7a3cff', 677, 552, 215, 76); write('BACK', 784, 592, 44);
+    pcTexture.needsUpdate = true;
+    return;
+  }
   write(ownerMode ? 'OWNER CODE' : netNote.replace(roomCode || '~', codeHidden ? '******' : roomCode) || 'PUP COMPUTER: play with friends', 450, 36, 34, '#9fe0ff');
   const code = ownerMode ? ownerTyped : roomCode || pcCode, slots = ownerMode ? 12 : 6, wide = ownerMode ? 66 : 110, gap = ownerMode ? 73 : 128, left = ownerMode ? 15 : 75;
   for (let i = 0; i < slots; i++) {
@@ -3984,7 +4333,12 @@ function drawPC() {
 }
 function tapPC(u, v) {                                      // u, v: 0 to 1 from the top left
   const x = u * 900, y = v * 720;
-  if (y >= 636) {
+  if (ownerMode && owner.yes) {                           // moderator badges
+    const friend = [...friends.values()][Math.floor((y - 160) / 120)];
+    if (y >= 550 && y < 636 && x >= 675) ownerMode = false;
+    else if (y >= 160 && y < 520 && x >= 470 && friend?.modPub) toggleMod(friend);
+    else return;
+  } else if (y >= 636) {
     if (x < 450) setMic(!voice.stream);
     else setDeaf(!voice.deaf);
   } else if (y >= 550) {
@@ -4036,6 +4390,124 @@ try { const saved = localStorage.getItem('pupowner'); if (saved) tryOwner(saved)
 for (const type of ['keydown', 'pointerdown'])      // typing a code shouldn't move your dog
   ui('friends')?.addEventListener(type, e => e.stopPropagation());
 netStatus('');
+
+// ---------- the moderator badge: only the owner can give it (or take it back) ----------
+// Each headset makes its own secret key. The owner signs the matching public half, so a badge
+// only works on the headset it was given to, and nobody can make one for themselves.
+const mod = { yes: false, key: null, pub: null, cert: null, proof: null, proofFor: '', badges: [] };
+const grants = new Map();                          // owner only: what you decided this visit (headset -> badge, or null)
+const toB64 = data => btoa(String.fromCharCode(...new Uint8Array(data)));
+const B64_KEY = /^[A-Za-z0-9_-]{43}$/, B64_SIG = /^[A-Za-z0-9+/]{86}==$/;
+const ED = { name: 'Ed25519' };
+const publicKey = text => crypto.subtle.importKey('raw', fromB64(text), ED, false, ['verify']);
+const certText = pub => bytes('pupmod:' + pub);
+const hereText = id => bytes('pupmodhere:' + roomCode + ':' + id);
+const ownerSigned = async (pub, cert) => crypto.subtle.verify(ED, await publicKey(OWNER_PUB), fromB64(cert), certText(pub));
+async function loadMod() {
+  try {
+    let saved = JSON.parse(localStorage.getItem('pupmodid'));
+    if (!saved) {
+      const pair = await crypto.subtle.generateKey(ED, true, ['sign', 'verify']);
+      saved = { priv: await crypto.subtle.exportKey('jwk', pair.privateKey), pub: toB64(await crypto.subtle.exportKey('raw', pair.publicKey)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '') };
+      try { localStorage.setItem('pupmodid', JSON.stringify(saved)); } catch {}
+    }
+    mod.key = await crypto.subtle.importKey('jwk', saved.priv, ED, false, ['sign']);
+    mod.pub = saved.pub;
+    await setMod(localStorage.getItem('pupmodcert'), false);
+  } catch {}                                       // older browsers just don't get moderator badges
+}
+function modMedal(dog) {                           // a blue badge with a white shield
+  const shield = new THREE.Shape();
+  shield.moveTo(0, -0.07); shield.quadraticCurveTo(0.065, -0.035, 0.06, 0.05); shield.lineTo(-0.06, 0.05); shield.quadraticCurveTo(-0.065, -0.035, 0, -0.07);
+  const badge = hang(dog);
+  badge.children[0].material.color.set('#1d7bff');
+  badge.children[1].geometry = new THREE.ShapeGeometry(shield);
+  badge.children[1].material.color.set('#ffffff');
+  return badge;
+}
+const modTitle = () => { const s = words('◆ MODERATOR ◆', '#7fd0ff'); s.scale.set(1.1, 0.29, 1); s.visible = true; return s; };
+async function setMod(cert, tell = true) {         // put your own badge on, or take it off
+  const good = !!cert && B64_SIG.test(cert) && !!mod.pub && await ownerSigned(mod.pub, cert).catch(() => false);
+  if (good === mod.yes) return;
+  mod.yes = good;
+  mod.cert = good ? cert : null;
+  mod.proofFor = ''; mod.proof = null;
+  try { good ? localStorage.setItem('pupmodcert', cert) : localStorage.removeItem('pupmodcert'); } catch {}
+  if (good) {
+    const title = modTitle(), top = new THREE.Box3().setFromObject(statue);
+    mod.badges = [modMedal(body), modMedal(statue)];
+    title.position.set((top.min.x + top.max.x) / 2, top.max.y + 0.2, (top.min.z + top.max.z) / 2);
+    scene.add(title);
+    mod.badges.push(title);
+  } else { for (const b of mod.badges) b.removeFromParent(); mod.badges = []; }
+  if (tell) {
+    questSigns.push({ sign: capturedSign(good ? 'You are a Moderator' : 'Moderator badge removed',
+      camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(1.5).add(camera.getWorldPosition(new THREE.Vector3())).setY(camera.getWorldPosition(new THREE.Vector3()).y - 0.35), good ? 'New badge!' : 'Badge'), time: 4 });
+    if (good) captureSound();
+  }
+}
+function modState(id) {                            // what you tell your friends about your headset
+  if (!mod.pub) return null;
+  const now = roomCode + ':' + id;
+  if (mod.cert && mod.proofFor !== now) {
+    mod.proofFor = now; mod.proof = null;
+    crypto.subtle.sign(ED, mod.key, hereText(id)).then(sig => mod.proof = toB64(sig)).catch(() => {});
+  }
+  return mod.cert && mod.proof ? { p: mod.pub, c: mod.cert, s: mod.proof } : { p: mod.pub };
+}
+function readMod(m) {
+  if (!m || typeof m.p !== 'string' || !B64_KEY.test(m.p)) return null;
+  return B64_SIG.test(m.c) && B64_SIG.test(m.s) ? { p: m.p, c: m.c, s: m.s } : { p: m.p };
+}
+const readGrants = g => Array.isArray(g) ? g.slice(0, 8).filter(x => x && B64_KEY.test(x.p) && (x.c === null || B64_SIG.test(x.c))).map(x => ({ p: x.p, c: x.c })) : null;
+async function checkMod(friend, id, state) {
+  const m = state.m;
+  if (friend.owner && state.g) for (const g of state.g) if (g.p === mod.pub) setMod(g.c);   // only the real owner is listened to
+  friend.modPub = m?.p || null;
+  const seen = m?.c ? m.c + m.s : '';
+  if (friend.modSeen === seen) return;
+  friend.modSeen = seen;
+  let good = false;
+  try { good = !!seen && await ownerSigned(m.p, m.c) && await crypto.subtle.verify(ED, await publicKey(m.p), fromB64(m.s), hereText(id)); } catch {}
+  if (friends.get(id) !== friend || friend.modSeen !== seen) return;
+  if (good && !friend.modBadge) {
+    friend.modBadge = modMedal(friend.root);
+    scene.add(friend.modTitle = modTitle());
+  } else if (!good && friend.modBadge) {
+    friend.modBadge.removeFromParent(); friend.modTitle.removeFromParent();
+    friend.modBadge = friend.modTitle = null;
+  }
+  drawPC();
+}
+async function toggleMod(friend) {                 // owner only
+  const pub = friend.modPub;
+  if (!owner.yes || !owner.key || !pub) return;
+  grants.set(pub, friend.modBadge ? null : toB64(await crypto.subtle.sign(ED, owner.key, certText(pub))));
+  captureSound();
+}
+const grantList = () => owner.yes && grants.size ? [...grants].slice(-8).map(([p, c]) => ({ p, c })) : null;
+function drawModPage(write, box) {                 // the ★ page of the computer, once you're the owner
+  write('MODERATOR BADGES', 450, 90, 48, '#7fd0ff');
+  const list = [...friends.values()].slice(0, 3);
+  if (!list.length) write('Friends in your room show up here', 450, 300, 34, '#ffd84d');
+  list.forEach((f, i) => {
+    const y = 160 + i * 120;
+    box('#fff8e7', 20, y, 860, 104);
+    write('Friend ' + (i + 1) + (f.modBadge ? '  ◆' : ''), 200, y + 54, 46, '#14213d', 330);
+    box(!f.modPub ? '#4a5270' : f.modBadge ? '#c2553f' : '#2f7dff', 470, y + 12, 390, 80);
+    write(!f.modPub ? 'NOT READY' : f.modBadge ? 'REMOVE MOD' : 'GIVE MOD', 665, y + 54, 40, '#ffffff', 370);
+  });
+}
+const numberTags = ['1', '2', '3'].map(n => { const s = words(n, '#7fd0ff'); s.scale.set(0.7, 0.23, 1); s.visible = false; scene.add(s); return s; });
+function updateMods() {                            // keep titles over heads, and number friends while you're choosing
+  const choosing = ownerMode && owner.yes, list = [...friends.values()];
+  list.forEach(f => f.modTitle?.position.set(f.root.position.x, f.root.position.y + 2.15, f.root.position.z));
+  numberTags.forEach((tag, i) => {
+    tag.visible = choosing && !!list[i];
+    if (tag.visible) tag.position.set(list[i].root.position.x, list[i].root.position.y + 2.45, list[i].root.position.z);
+  });
+}
+loadMod();
 
 // ---------- mics: talk with the friends in your room ----------
 function micNote(text) {                           // show it in front of you, and on the computer and web page
@@ -4129,7 +4601,7 @@ worlds[2].add(giant);
   }
   part(body, 's', [0, 0.63, 0], [0.8, 0.72, 0.6], '#5a249c');
   part(body, 's', [0, 1.11, 0.03], [0.52, 0.44, 0.46], '#6a2eb4');
-  for (const [x, y] of [[-0.13, 1.15], [0.13, 1.15], [-0.07, 1.24], [0.07, 1.24]]) glow(body, [x, y, 0.235], [0.08, 0.055, 0.05], '#ff2e4d');
+  eyes(body, 0.1, 1.16, 0.235, '#ff2e4d', 1.25);
   part(body, 's', [0, 0.99, 0.22], [0.24, 0.09, 0.07], '#16002a');
   for (const x of [-0.08, -0.027, 0.027, 0.08]) part(body, 'k', [x, 0.99, 0.265], [0.035, 0.075, 0.03], '#ffffff', [180, 0, 0]);
   glow(body, [0, 0.66, 0.3], [0.2, 0.23, 0.1], '#4dfff0');                       // the core: its weak spot
@@ -4387,6 +4859,7 @@ function updateBoss(dt) {
   }
   if (zy.state !== bossFight.was) {
     if (zy.state === 'dead' && bossFight.joined) {    // you won!
+      quest('boss');
       const got = earn(BOSS_PRIZE), first = !shop.crown;
       if (champ.name) gain(champ.name, 100);
       shop.crown = true;
@@ -4539,6 +5012,7 @@ function updateCourses(dt) {
           else {
             say('YOU DID IT! +' + earn(course.prize) + ' coins');
             course.cool = 60;
+            quest('course');
             drawShop(); drawSign(); captureSound();
           }
         }
@@ -4569,6 +5043,7 @@ function updateCourses(dt) {
     const middle = vr ? y - 0.35 : y + 0.5;
     if (counts && !gem.away && Math.hypot(x - gem.x, z - gem.z) < 0.7 && Math.abs(middle - gem.y) < 1) {
       gem.away = 180;
+      quest('gem');
       earn(gem.worth); drawShop(); drawSign(); captureSound();
     }
   }
@@ -4718,6 +5193,7 @@ function feedBuddy() {
   const snack = SNACKS.find(s => shop[s.item] > 0);           // cheap snacks first, golden berries last
   if (!snack) { buddy.fed = 2; popup('No snacks!', at); return; }
   shop[snack.item]--;
+  quest('feed');
   saveShop(); drawShop();
   buddy.fed = 1.5;
   burst('heal', at.clone().setY(at.y + 0.3), at.clone().setY(at.y + 1.3));
@@ -4749,6 +5225,7 @@ function fightTurn() {
     f.news = landed ? move.name + ' ' + d + '!' : 'Missed!';
     if (f.foe > 0) return;
     const wild = f.wild, xp = 15 + Math.round((100 - catchRate(wild)) * 0.6), coins = earn(5);
+    quest('fight');
     popup('WIN! +' + xp + ' XP', to);
     endFight();
     wild.gone = 20; wild.group.visible = false; wild.tag.visible = false;
@@ -4910,6 +5387,7 @@ function lucky() {
 function search(b) {
   if (!b || b.empty > 0) return false;
   b.empty = 75;
+  quest('bush');
   b.shake = 0.6;
   b.fruit.visible = false;
   const found = lucky();
@@ -5049,6 +5527,9 @@ renderer.setAnimationLoop(() => {
   updateBuddy(dt);
   updateBushes(dt);
   updatePC();
+  updateStyle(dt);
+  updateQuests(dt);
+  updateMods();
   updateVoice();
   if (renderer.xr.isPresenting) micButton();
   updateBattle(dt);
